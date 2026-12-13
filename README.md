@@ -7,7 +7,8 @@
 | Miuix | Material 3 |
 |---|---|
 | ![Miuix home](screenshots/home_miuix.png) | ![Material home](screenshots/home_material.png) |
-| ![Miuix settings](screenshots/settings_miuix2.png) | ![Material catalog](screenshots/catalog_material.png) |
+| ![Miuix catalog](screenshots/catalog_miuix2.png) | ![Material catalog](screenshots/catalog_material.png) |
+| ![Miuix settings](screenshots/settings_miuix.png) | ![Miuix dark](screenshots/settings_dark.png) |
 
 ## 当前状态（v0.1）
 
