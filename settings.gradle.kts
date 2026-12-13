@@ -2,7 +2,9 @@ pluginManagement {
     repositories {
         google()
         mavenCentral()
+        maven("https://repo1.maven.org/maven2")
         gradlePluginPortal()
+        maven("https://plugins.gradle.org/m2")
     }
 }
 

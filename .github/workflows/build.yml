@@ -1,4 +1,4 @@
-﻿name: build
+name: build
 
 on:
   push:
@@ -44,6 +44,8 @@ jobs:
           "$SDKMANAGER" --install "platforms;android-37.2" "build-tools;37.0.0"
 
       - uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-disabled: true
 
       - name: Assemble
         shell: bash
