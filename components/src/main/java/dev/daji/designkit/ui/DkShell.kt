@@ -93,7 +93,7 @@ fun DkScreen(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val colors = dkColors()
-    var barVisible by remember { mutableStateOf(true) }
+    var barVisible by remember(listState) { mutableStateOf(true) }
 
     val collapse by remember(listState) {
         derivedStateOf {
