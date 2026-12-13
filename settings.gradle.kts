@@ -17,3 +17,6 @@ dependencyResolutionManagement {
 
 rootProject.name = "DesignKit"
 include(":app")
+include(":core")
+include(":components")
+include(":catalog")

@@ -47,19 +47,29 @@ APK 输出：`app/build/outputs/apk/debug/app-debug.apk`。
 ## 架构
 
 ```
-designkit/app/src/main/java/dev/daji/designkit/
-├── core/theme/
-│   ├── DkTheme.kt        # DkTheme、DkThemeConfig、7 色彩模式、10 调色板、Material/Miuix 双实现
-│   └── ...               # AppSettings 等后续拆分
-├── ui/
-│   ├── DkTokens.kt       # DkSpacing / DkRadius / DkSize / DkMotion
-│   ├── DkPalette.kt      # dkColors()：两种主题的统一色板
-│   ├── DkText.kt         # DkText / DkIcon / DkDivider / DkIcons
-│   ├── DkComponents.kt   # DkCard / DkSection / DkButton / DkSwitch / DkStatusTag / DkSegmented ...
-│   ├── DkRows.kt         # DkRow / DkSwitchRow / DkArrowRow
-│   └── DkShell.kt        # DkScreen / DkBottomBar
-└── screens/Screens.kt    # Home / Catalog / Settings / About
+designkit/
+├── core/          :core        主题引擎：DkTheme、7 色彩模式、10 调色板、Material/Miuix 双主题
+├── components/    :components  组件库：Dk* 组件、设计令牌、统一色板
+├── catalog/       :catalog     组件画廊（独立 module，可只在 debug 构建中打入）
+└── app/           :app         MainActivity + Home / Settings / About 示例页
 ```
+
+源码位置：
+
+```
+core/src/main/java/dev/daji/designkit/core/theme/DkTheme.kt
+components/src/main/java/dev/daji/designkit/ui/
+├── DkTokens.kt       # DkSpacing / DkRadius / DkSize / DkMotion
+├── DkPalette.kt      # dkColors()：两种主题的统一色板
+├── DkText.kt         # DkText / DkIcon / DkDivider / DkIcons
+├── DkComponents.kt   # DkCard / DkSection / DkButton / DkSwitch / DkStatusTag / DkSegmented ...
+├── DkRows.kt         # DkRow / DkSwitchRow / DkArrowRow
+└── DkShell.kt        # DkScreen / DkBottomBar
+catalog/src/main/java/dev/daji/designkit/catalog/CatalogScreen.kt
+app/src/main/java/dev/daji/designkit/{MainActivity.kt, screens/Screens.kt}
+```
+
+依赖方向：`:app` → `:catalog` / `:components` / `:core`；`:catalog` → `:components` → `:core`。
 
 ## 设计规则（硬约束）
 
@@ -101,9 +111,9 @@ setContent {
 
 ## 路线图
 
+- [x] `:core` / `:components` / `:catalog` / `:app` 模块拆分
 - [ ] 大标题折叠顶栏（Material `LargeFlexibleTopAppBar` / Miuix `GlassTopAppBar`）
 - [ ] 液态玻璃底栏与背景模糊
 - [ ] 分组设置列表（复刻 `SegmentedList`）
 - [ ] 搜索栏、对话框、底部弹层
-- [ ] `:core` / `:components` / `:catalog` / `:app` 模块拆分
 - [ ] 组件画廊支持搜索与代码片段

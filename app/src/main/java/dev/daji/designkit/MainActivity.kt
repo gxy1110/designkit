@@ -17,8 +17,8 @@ import dev.daji.designkit.core.theme.DkTheme
 import dev.daji.designkit.core.theme.DkThemeConfig
 import dev.daji.designkit.core.theme.DkUiMode
 import dev.daji.designkit.core.theme.FallbackSeedColor
+import dev.daji.designkit.catalog.CatalogScreen
 import dev.daji.designkit.screens.AboutScreen
-import dev.daji.designkit.screens.CatalogScreen
 import dev.daji.designkit.screens.HomeScreen
 import dev.daji.designkit.screens.SettingsScreen
 import dev.daji.designkit.ui.DkBottomBar
