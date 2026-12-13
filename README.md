@@ -65,6 +65,12 @@ gradlew.bat :app:assembleDebug
 
 APK：`app/build/outputs/apk/debug/app-debug.apk`。
 
+## 平台支持
+
+- **应用目标**：Android（minSdk 24，targetSdk 37）。
+- **开发主机**：Windows / macOS / Linux；GitHub Actions 矩阵已在这三种 runner 上跑通 `:app:assembleDebug`。
+- **Compose Multiplatform（Desktop / iOS / Web）**：当前模块是 Android library，尚未做 KMP 迁移；需要另开分支把 `:core` / `:components` 的公共 UI 抽到 `commonMain`，并替换 Android 专属的 `SharedPreferences`、资源与玻璃 shader 回退。
+
 CI 使用 GitHub Actions 矩阵（Ubuntu / Windows / macOS）跑同一个 `:app:assembleDebug`，见 `.github/workflows/build.yml`。
 
 ```bash
