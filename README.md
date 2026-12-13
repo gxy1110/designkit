@@ -1,5 +1,7 @@
 # DesignKit
 
+[![build](https://github.com/gxy1110/designkit/actions/workflows/build.yml/badge.svg)](https://github.com/gxy1110/designkit/actions/workflows/build.yml)
+
 一个**双风格**的 Android UI 模板：同一份页面代码，可以在 **Material 3 Expressive** 和 **Miuix** 两种设计语言之间运行时切换。
 
 它从 [SukiSU Nova](https://github.com/SukiSU-Nova/SukiSU-Nova) 的 manager UI 层剥离而来：保留主题引擎、组件形态、页面骨架、折叠顶栏与浮动底栏，删除全部 root / 内核 / 模块 / KPM / 主题商店 / AI 业务。
@@ -39,11 +41,22 @@
 | Miuix | 0.9.5-rc06（ui / icons-symbol / nav / preference / blur / glass） |
 | 调色板 | com.materialkolor:material-color-utilities 6.1.0 |
 
-## 构建
+## 构建（Windows / macOS / Linux）
+
+需要 JDK 21 与 Android SDK（platform `android-37.2`、build-tools `37.0.0`）。SDK 路径二选一：
 
 ```bash
-# designkit/local.properties
-sdk.dir=C\:\\Android\\sdk
+# 方式 A：环境变量
+export ANDROID_HOME=/path/to/Android/sdk      # Windows: set ANDROID_HOME=C:\Android\sdk
+
+# 方式 B：local.properties（不要提交）
+sdk.dir=/path/to/Android/sdk
+```
+
+```bash
+# macOS / Linux
+export JAVA_HOME=/path/to/jdk-21
+./gradlew :app:assembleDebug
 
 # Windows
 set JAVA_HOME=C:\Program Files\Java\jdk-21.0.12.1
@@ -51,6 +64,12 @@ gradlew.bat :app:assembleDebug
 ```
 
 APK：`app/build/outputs/apk/debug/app-debug.apk`。
+
+CI 使用 GitHub Actions 矩阵（Ubuntu / Windows / macOS）跑同一个 `:app:assembleDebug`，见 `.github/workflows/build.yml`。
+
+```bash
+git clone https://github.com/gxy1110/designkit.git
+```
 
 ## 架构
 
