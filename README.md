@@ -6,6 +6,20 @@
 
 它从 [SukiSU Nova](https://github.com/SukiSU-Nova/SukiSU-Nova) 的 manager UI 层剥离而来：保留主题引擎、组件形态、页面骨架、折叠顶栏与浮动底栏，删除全部 root / 内核 / 模块 / KPM / 主题商店 / AI 业务。
 
+## 配套 Agent Skill
+
+设计规范与页面配方已独立成可分发的 skill 包：
+
+**https://github.com/gxy1110/android-designkit-skill**
+
+```bash
+git clone https://github.com/gxy1110/android-designkit-skill.git
+cd android-designkit-skill
+./scripts/install.sh --with-template     # Windows: .\scripts\install.ps1 -WithTemplate
+```
+
+skill 负责“怎么设计、用哪些 `Dk*` 组件、遵守哪些令牌与检查项”；本仓库负责提供可编译的组件源码与示例页面。
+
 | Miuix | Material 3 |
 |---|---|
 | ![Miuix home](screenshots/home_miuix.png) | ![Material home](screenshots/home_material.png) |
