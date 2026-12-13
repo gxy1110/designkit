@@ -109,7 +109,10 @@ fun CatalogPagerScreen(
             } else {
                 filtered.groupBy { it.section }.forEach { (section, entries) ->
                     item {
-                        DkCard(contentPadding = PaddingValues(0.dp)) {
+                        DkCard(
+                            modifier = Modifier.padding(top = DkSpacing.sm),
+                            contentPadding = PaddingValues(0.dp),
+                        ) {
                             entries.forEachIndexed { index, entry ->
                                 DkRow(
                                     title = entry.name,

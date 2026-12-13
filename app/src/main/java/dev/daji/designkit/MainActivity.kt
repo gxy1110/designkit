@@ -227,7 +227,7 @@ private fun DesignKitApp(
                         HorizontalPager(
                             state = pagerState,
                             modifier = Modifier.fillMaxSize(),
-                            beyondViewportPageCount = 1,
+                            beyondViewportPageCount = 0,
                         ) { page ->
                             TabPage(
                                 page = page,

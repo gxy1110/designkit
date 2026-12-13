@@ -124,7 +124,7 @@ fun DkSection(
             style = DkTextStyle.Label,
             maxLines = 1,
         )
-        Column(verticalArrangement = Arrangement.spacedBy(DkSpacing.sm), content = content)
+        Column(verticalArrangement = Arrangement.spacedBy(DkSpacing.md), content = content)
     }
 }
 

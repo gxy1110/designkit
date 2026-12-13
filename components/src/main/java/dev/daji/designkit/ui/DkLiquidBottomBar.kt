@@ -8,6 +8,7 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.EaseOut
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -205,19 +206,20 @@ fun RowScope.DkFloatingBarItem(
 fun DkLiquidBottomBar(
     selectedIndex: Int,
     onSelected: (Int) -> Unit,
-    backdrop: Backdrop,
+    backdrop: Backdrop?,
     tabsCount: Int,
     accentColor: Color,
     tabContentColor: Color,
     surfaceContainer: Color,
+    outlineColor: Color,
     isDark: Boolean,
+    glass: Boolean,
     modifier: Modifier = Modifier,
     content: @Composable RowScope.((Int) -> Unit) -> Unit,
 ) {
     val pillShape = remember { CircleShape }
-    val containerColor = surfaceContainer.copy(alpha = 0.4f)
+    val containerColor = if (glass) surfaceContainer.copy(alpha = 0.4f) else surfaceContainer
 
-    val tabsBackdrop = rememberLayerBackdrop()
     val density = LocalDensity.current
     val isLtr = LocalLayoutDirection.current == LayoutDirection.Ltr
     val animationScope = rememberCoroutineScope()
@@ -326,8 +328,6 @@ fun DkLiquidBottomBar(
     }
 
     val baseHighlight = rememberGravityRotatedHighlight(extraDegrees = -45f)
-    val pillHighlight = rememberGravityRotatedHighlight(extraDegrees = 90f)
-    val combinedBackdrop = rememberCombinedBackdrop(backdrop, tabsBackdrop)
 
     Box(
         modifier = modifier.width(IntrinsicSize.Min),
@@ -350,24 +350,36 @@ fun DkLiquidBottomBar(
                         alpha = if (isDark) 0.2f else 0.1f,
                     ),
                 )
-                .drawBackdrop(
-                    backdrop = backdrop,
-                    shape = { pillShape },
-                    effects = {
-                        padding = maxOf(padding, 40.dp.toPx())
-                        vibrancy()
-                        blur(4.dp.toPx(), 4.dp.toPx())
+                .then(
+                    if (glass && backdrop != null) {
+                        Modifier.drawBackdrop(
+                            backdrop = backdrop,
+                            shape = { pillShape },
+                            effects = {
+                                padding = maxOf(padding, 40.dp.toPx())
+                                vibrancy()
+                                blur(4.dp.toPx(), 4.dp.toPx())
+                            },
+                            onDrawFront = {
+                                drawEdgeStroke(pillShape, baseHighlight.value, 0.75f)
+                            },
+                            layerBlock = {
+                                val width = size.width.coerceAtLeast(1f)
+                                val s = lerp(
+                                    1f,
+                                    1f + 16.dp.toPx() / width,
+                                    dampedDragAnimation.pressProgress,
+                                )
+                                scaleX = s
+                                scaleY = s
+                            },
+                            onDrawSurface = { drawRect(containerColor) },
+                        )
+                    } else {
+                        Modifier
+                            .background(containerColor, pillShape)
+                            .border(1.dp, outlineColor, pillShape)
                     },
-                    onDrawFront = {
-                        drawEdgeStroke(pillShape, baseHighlight.value, 0.75f)
-                    },
-                    layerBlock = {
-                        val width = size.width.coerceAtLeast(1f)
-                        val s = lerp(1f, 1f + 16.dp.toPx() / width, dampedDragAnimation.pressProgress)
-                        scaleX = s
-                        scaleY = s
-                    },
-                    onDrawSurface = { drawRect(containerColor) },
                 )
                 .then(interactiveHighlight.modifier.then(interactiveHighlight.gestureModifier))
                 .then(dampedDragAnimation.modifier)

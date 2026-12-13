@@ -285,24 +285,31 @@ private fun TokenRow(name: String, value: String) {
 fun AboutScreen() {
     val colors = dkColors()
 
-    DkCard(contentPadding = PaddingValues(DkSpacing.xl)) {
-        DkText(text = "DesignKit", style = DkTextStyle.Headline)
+    DkCard(
+        containerColor = colors.primaryContainer,
+        contentPadding = PaddingValues(DkSpacing.xl),
+    ) {
+        DkText(
+            text = "DesignKit",
+            style = DkTextStyle.Headline,
+            color = colors.onPrimaryContainer,
+        )
         Spacer(modifier = Modifier.height(DkSpacing.xs))
         DkText(
             text = stringResource(R.string.about_version),
             style = DkTextStyle.Caption,
-            color = colors.onSurfaceVariant,
+            color = colors.onPrimaryContainer.copy(alpha = 0.7f),
         )
         Spacer(modifier = Modifier.height(DkSpacing.md))
         DkText(
             text = stringResource(R.string.about_desc),
             style = DkTextStyle.Body,
-            color = colors.onSurface,
+            color = colors.onPrimaryContainer,
         )
         Spacer(modifier = Modifier.height(DkSpacing.md))
         Row(horizontalArrangement = Arrangement.spacedBy(DkSpacing.sm)) {
-            DkStatusTag(text = "Material 3")
-            DkStatusTag(text = "Miuix")
+            DkStatusTag(text = "Material 3", color = colors.onPrimaryContainer)
+            DkStatusTag(text = "Miuix", color = colors.onPrimaryContainer)
         }
     }
 

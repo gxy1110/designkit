@@ -72,7 +72,6 @@ fun DkBottomBar(
     val visible = LocalDkBottomBarVisible.current
     val backdrop = LocalDkBackdrop.current
     val glassActive = glass && backdrop != null && isRuntimeShaderSupported()
-    val shape = CircleShape
 
     AnimatedVisibility(
         visible = visible,
@@ -87,51 +86,29 @@ fun DkBottomBar(
                 .padding(horizontal = DkSpacing.xxl, vertical = DkSpacing.md),
             contentAlignment = Alignment.Center,
         ) {
-            Box(
+            DkLiquidBottomBar(
+                selectedIndex = selectedIndex,
+                onSelected = onSelect,
+                backdrop = backdrop,
+                tabsCount = items.size,
+                accentColor = colors.primary,
+                tabContentColor = colors.onSurfaceVariant,
+                surfaceContainer = colors.surfaceContainer,
+                outlineColor = colors.outline.copy(alpha = 0.18f),
+                isDark = colors.background.luminance() < 0.4f,
+                glass = glassActive,
                 modifier = Modifier
                     .widthIn(max = 480.dp)
-                    .fillMaxWidth()
-                    .height(64.dp)
-                    .clip(shape)
-                    .then(
-                        if (glassActive) {
-                            Modifier
-                        } else {
-                            Modifier
-                                .background(colors.surfaceContainer)
-                                .border(1.dp, colors.outline.copy(alpha = 0.18f), shape)
-                        },
-                    ),
-            ) {
-                if (glassActive) {
-                    DkLiquidBottomBar(
-                        selectedIndex = selectedIndex,
-                        onSelected = onSelect,
-                        backdrop = backdrop,
-                        tabsCount = items.size,
-                        accentColor = colors.primary,
-                        tabContentColor = colors.onSurfaceVariant,
-                        surfaceContainer = colors.surfaceContainer,
-                        isDark = colors.background.luminance() < 0.4f,
-                        modifier = Modifier.fillMaxWidth(),
-                    ) { activateTab ->
-                        items.forEachIndexed { index, item ->
-                            DkFloatingBarItem(
-                                selected = index == selectedIndex,
-                                onClick = { activateTab(index) },
-                                icon = item.icon,
-                                label = item.label,
-                                selectedColor = colors.primary,
-                                unselectedColor = colors.onSurfaceVariant,
-                            )
-                        }
-                    }
-                } else {
-                    DkSolidBottomBar(
-                        items = items,
-                        selectedIndex = selectedIndex,
-                        onSelect = onSelect,
-                        pageOffset = pageOffset,
+                    .fillMaxWidth(),
+            ) { activateTab ->
+                items.forEachIndexed { index, item ->
+                    DkFloatingBarItem(
+                        selected = index == selectedIndex,
+                        onClick = { activateTab(index) },
+                        icon = item.icon,
+                        label = item.label,
+                        selectedColor = colors.primary,
+                        unselectedColor = colors.onSurfaceVariant,
                     )
                 }
             }
