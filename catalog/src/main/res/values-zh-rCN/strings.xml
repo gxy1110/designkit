@@ -64,6 +64,15 @@
     <string name="entry_desc_dropdown">内联下拉：选项在布局内展开，两种设计语言共用同一形状与收起规则。</string>
     <string name="entry_desc_bottom_sheet">带遮罩与顶部圆角的底部弹层，由 DesignKit 在两种主题下绘制。</string>
     <string name="entry_desc_tab_row">带弹簧下划线的文字标签页，用于原地切换内容。</string>
+    <string name="entry_desc_slider">连续或分步滑块；Material 与 Miuix 共用同一取值范围与回调契约。</string>
+    <string name="entry_desc_searchable_dropdown">面板内带搜索框的下拉，适合超出一屏的选项列表。</string>
+
+    <string name="showcase_slider_title">滑块</string>
+    <string name="showcase_slider_label">不透明度</string>
+    <string name="showcase_searchable_title">可搜索下拉</string>
+    <string name="showcase_searchable_label">分类</string>
+    <string name="showcase_search_placeholder">搜索分类</string>
+    <string name="showcase_no_match">无匹配项</string>
 
     <string name="entry_desc_screen">页面外壳：可折叠标题、系统栏内边距、滚动容器与可选底栏。</string>
     <string name="entry_desc_card">标准 24dp 圆角表面，可点击，也可自定义容器色。</string>

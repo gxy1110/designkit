@@ -13,6 +13,9 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.drag
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -35,10 +38,12 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -53,16 +58,27 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.daji.designkit.core.theme.DkUiMode
 import dev.daji.designkit.core.theme.LocalDkUiMode
+import dev.daji.designkit.ui.liquid.lens
+import dev.daji.designkit.ui.liquid.vibrancy
 import top.yukonga.miuix.kmp.blur.LayerBackdrop
+import top.yukonga.miuix.kmp.blur.blur
+import top.yukonga.miuix.kmp.blur.drawBackdrop
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
-import top.yukonga.miuix.kmp.glass.GlassNavigationBar
-import top.yukonga.miuix.kmp.glass.GlassNavigationItem
 import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
 
 data class DkNavItem(
@@ -75,6 +91,15 @@ val LocalDkBottomBarVisible = staticCompositionLocalOf { true }
 
 /** Page capture used by Miuix glass surfaces; null when the device or theme cannot sample. */
 val LocalDkBackdrop = staticCompositionLocalOf<LayerBackdrop?> { null }
+
+/**
+ * Shared chrome state for pager layouts: every tab page updates the same visibility flag so the
+ * single floating bar outside the pager can hide/show with whichever page is scrolling.
+ */
+@Stable
+class DkChromeState {
+    var bottomBarVisible by mutableStateOf(true)
+}
 
 /**
  * The page shell: collapsing large title, one scrollable content column and an optional floating
@@ -90,10 +115,12 @@ fun DkScreen(
     backContentDescription: String = "Back",
     listState: LazyListState = rememberLazyListState(),
     bottomBar: (@Composable () -> Unit)? = null,
+    chromeState: DkChromeState? = null,
+    contentBottomPadding: Dp? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val colors = dkColors()
-    var barVisible by remember(listState) { mutableStateOf(true) }
+    val chrome = chromeState ?: remember { DkChromeState() }
 
     val collapse by remember(listState) {
         derivedStateOf {
@@ -108,23 +135,24 @@ fun DkScreen(
         }.collect { absolute ->
             val delta = absolute - lastAbsolute
             when {
-                absolute < 24 -> barVisible = true
-                delta > 30 -> barVisible = false
-                delta < -30 -> barVisible = true
+                absolute < 24 -> chrome.bottomBarVisible = true
+                delta > 30 -> chrome.bottomBarVisible = false
+                delta < -30 -> chrome.bottomBarVisible = true
             }
             lastAbsolute = absolute
         }
     }
 
-    val mode = LocalDkUiMode.current
-    val backdrop = if (mode == DkUiMode.Miuix && isRuntimeShaderSupported()) {
+    val providedBackdrop = LocalDkBackdrop.current
+    val ownBackdrop = if (providedBackdrop == null && isRuntimeShaderSupported()) {
         rememberLayerBackdrop()
     } else {
         null
     }
+    val backdrop = providedBackdrop ?: ownBackdrop
 
     CompositionLocalProvider(
-        LocalDkBottomBarVisible provides barVisible,
+        LocalDkBottomBarVisible provides chrome.bottomBarVisible,
         LocalDkBackdrop provides backdrop,
     ) {
         Box(
@@ -132,11 +160,11 @@ fun DkScreen(
                 .fillMaxSize()
                 .background(colors.background),
         ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .then(if (backdrop != null) Modifier.layerBackdrop(backdrop) else Modifier),
-            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .then(if (ownBackdrop != null) Modifier.layerBackdrop(ownBackdrop) else Modifier),
+                ) {
                 DkTopBar(
                     title = title,
                     subtitle = subtitle,
@@ -155,7 +183,8 @@ fun DkScreen(
                         start = DkSpacing.page,
                         end = DkSpacing.page,
                         top = DkSpacing.md,
-                        bottom = if (bottomBar != null) 120.dp else DkSpacing.xxl,
+                        bottom = contentBottomPadding
+                            ?: if (bottomBar != null) 120.dp else DkSpacing.xxl,
                     ),
                 ) {
                     item {
@@ -253,12 +282,11 @@ private fun DkTopBar(
 }
 
 /**
- * Floating navigation bar.
- *
- * In Miuix mode with a working glass backdrop it delegates to Miuix's `GlassNavigationBar`, which
- * owns the liquid-glass material and the sliding indicator. Otherwise it draws DesignKit's own
- * capsule with an animated indicator, so Material and unsupported devices keep the same geometry.
- * The bar slides away while the page scrolls down and returns on scroll up (see [DkScreen]).
+ * Floating navigation bar, ported from SukiSU's `FloatingBottomBar`:
+ * - equal-width slots keep the indicator and labels centred;
+ * - the bar owns one gesture handler and the items only expose semantics, so no ripple square;
+ * - liquid glass comes from `drawBackdrop` + vibrancy/lens when [glass] and a backdrop exist;
+ * - the capsule follows [pageOffset] continuously, so a pager swipe moves it with the finger.
  */
 @Composable
 fun DkBottomBar(
@@ -267,13 +295,14 @@ fun DkBottomBar(
     onSelect: (Int) -> Unit,
     modifier: Modifier = Modifier,
     glass: Boolean = true,
+    pageOffset: Float = selectedIndex.toFloat(),
 ) {
+    if (items.isEmpty()) return
+
+    val colors = dkColors()
     val visible = LocalDkBottomBarVisible.current
     val backdrop = LocalDkBackdrop.current
-    val useGlass = glass &&
-        LocalDkUiMode.current == DkUiMode.Miuix &&
-        backdrop != null &&
-        isRuntimeShaderSupported()
+    val glassActive = glass && backdrop != null && isRuntimeShaderSupported()
 
     AnimatedVisibility(
         visible = visible,
@@ -281,105 +310,127 @@ fun DkBottomBar(
         enter = slideInVertically(initialOffsetY = { it }) + fadeIn(),
         exit = slideOutVertically(targetOffsetY = { it }) + fadeOut(),
     ) {
-        if (useGlass) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = DkSpacing.xxl, vertical = DkSpacing.md),
-                contentAlignment = Alignment.Center,
-            ) {
-                GlassNavigationBar(
-                    items.map { GlassNavigationItem(it.icon, it.label, it.label) },
-                    selectedIndex,
-                    onSelect,
-                    backdrop,
-                    Modifier
-                        .widthIn(max = 520.dp)
-                        .fillMaxWidth(),
-                )
-            }
-        } else {
-            DkCapsuleBottomBar(
-                items = items,
-                selectedIndex = selectedIndex,
-                onSelect = onSelect,
-            )
-        }
-    }
-}
-
-@Composable
-private fun DkCapsuleBottomBar(
-    items: List<DkNavItem>,
-    selectedIndex: Int,
-    onSelect: (Int) -> Unit,
-) {
-    val colors = dkColors()
-    val shape = RoundedCornerShape(DkRadius.lg)
-
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .navigationBarsPadding()
-            .background(
-                Brush.verticalGradient(
-                    listOf(Color.Transparent, colors.background),
-                ),
-            )
-            .padding(horizontal = DkSpacing.xxl, vertical = DkSpacing.md),
-        contentAlignment = Alignment.Center,
-    ) {
-        BoxWithConstraints(
+        Box(
             modifier = Modifier
-                .widthIn(max = 520.dp)
                 .fillMaxWidth()
-                .height(64.dp)
-                .clip(shape)
-                .background(colors.surfaceContainer.copy(alpha = 0.94f))
-                .border(1.dp, colors.outline.copy(alpha = 0.18f), shape)
-                .padding(6.dp),
+                .navigationBarsPadding()
+                .padding(horizontal = DkSpacing.xxl, vertical = DkSpacing.md),
+            contentAlignment = Alignment.Center,
         ) {
-            val count = items.size.coerceAtLeast(1)
-            val itemWidth = (maxWidth - 12.dp) / count
-            val indicatorX by animateDpAsState(
-                targetValue = itemWidth * selectedIndex.toFloat(),
-                animationSpec = spring(),
-                label = "dk-bottom-bar-indicator",
-            )
-
-            Box(
+            BoxWithConstraints(
                 modifier = Modifier
-                    .offset(x = indicatorX)
-                    .width(itemWidth)
-                    .fillMaxHeight()
-                    .clip(RoundedCornerShape(DkRadius.md))
-                    .background(colors.primaryContainer),
-            )
+                    .widthIn(max = 480.dp)
+                    .fillMaxWidth()
+                    .height(64.dp)
+                    .clip(CircleShape)
+                    .then(
+                        if (glassActive) {
+                            Modifier.drawBackdrop(
+                                backdrop = backdrop,
+                                shape = { CircleShape },
+                                effects = {
+                                    padding = maxOf(padding, 40.dp.toPx())
+                                    vibrancy()
+                                    blur(4.dp.toPx(), 4.dp.toPx())
+                                    lens(
+                                        refractionHeight = 20.dp.toPx(),
+                                        refractionAmount = 20.dp.toPx(),
+                                    )
+                                },
+                                onDrawSurface = {
+                                    drawRect(colors.surfaceContainer.copy(alpha = 0.42f))
+                                },
+                            )
+                        } else {
+                            Modifier.background(colors.surfaceContainer)
+                        },
+                    )
+                    .border(1.dp, colors.outline.copy(alpha = 0.18f), CircleShape),
+            ) {
+                val count = items.size
+                val slot = maxWidth / count
+                var widthPx by remember { mutableStateOf(1) }
+                var dragX by remember { mutableStateOf<Float?>(null) }
 
-            Row(modifier = Modifier.fillMaxSize()) {
-                items.forEachIndexed { index, item ->
-                    val selected = index == selectedIndex
-                    Column(
-                        modifier = Modifier
-                            .weight(1f)
-                            .fillMaxHeight()
-                            .clickable { onSelect(index) },
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center,
-                    ) {
-                        DkIcon(
-                            imageVector = item.icon,
-                            contentDescription = item.label,
-                            modifier = Modifier.size(22.dp),
-                            tint = if (selected) colors.onPrimaryContainer else colors.onSurfaceVariant,
-                        )
-                        Spacer(modifier = Modifier.height(3.dp))
-                        DkText(
-                            text = item.label,
-                            style = DkTextStyle.Caption,
-                            color = if (selected) colors.onPrimaryContainer else colors.onSurfaceVariant,
-                            maxLines = 1,
-                        )
+                val activeOffset = dragX?.let { x ->
+                    (x / widthPx * count - 0.5f).coerceIn(0f, (count - 1).toFloat())
+                } ?: pageOffset
+
+                Box(
+                    modifier = Modifier
+                        .offset(x = slot * activeOffset)
+                        .width(slot)
+                        .fillMaxHeight()
+                        .padding(4.dp)
+                        .clip(CircleShape)
+                        .background(
+                            if (glassActive) {
+                                colors.primary.copy(alpha = 0.18f)
+                            } else {
+                                colors.primaryContainer
+                            },
+                        ),
+                )
+
+                Row(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .onSizeChanged { widthPx = it.width }
+                        .pointerInput(items.size) {
+                            awaitEachGesture {
+                                val down = awaitFirstDown()
+                                down.consume()
+                                var lastX = down.position.x
+                                drag(down.id) { change ->
+                                    lastX = change.position.x
+                                    dragX = lastX
+                                    change.consume()
+                                }
+                                val target = ((lastX / size.width) * items.size)
+                                    .toInt()
+                                    .coerceIn(0, items.lastIndex)
+                                dragX = null
+                                onSelect(target)
+                            }
+                        },
+                ) {
+                    items.forEachIndexed { index, item ->
+                        val selected = index == selectedIndex
+                        val contentColor = when {
+                            !selected -> colors.onSurfaceVariant
+                            glassActive -> colors.primary
+                            else -> colors.onPrimaryContainer
+                        }
+                        Column(
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxHeight()
+                                .semantics(mergeDescendants = true) {
+                                    role = Role.Tab
+                                    this.selected = selected
+                                    contentDescription = item.label
+                                    onClick {
+                                        onSelect(index)
+                                        true
+                                    }
+                                },
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.Center,
+                        ) {
+                            DkIcon(
+                                imageVector = item.icon,
+                                contentDescription = null,
+                                modifier = Modifier.size(22.dp),
+                                tint = contentColor,
+                            )
+                            Spacer(modifier = Modifier.height(3.dp))
+                            DkText(
+                                text = item.label,
+                                style = DkTextStyle.Caption,
+                                color = contentColor,
+                                maxLines = 1,
+                            )
+                        }
                     }
                 }
             }

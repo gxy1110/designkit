@@ -63,6 +63,15 @@
     <string name="entry_desc_dropdown">Inline select: the options expand inside the layout, so both design languages share the same shape and dismissal.</string>
     <string name="entry_desc_bottom_sheet">Bottom sheet with scrim and top-rounded surface, drawn by DesignKit for both themes.</string>
     <string name="entry_desc_tab_row">Text tabs with an animated underline; use it to switch content in place.</string>
+    <string name="entry_desc_slider">Continuous or stepped slider; Material and Miuix keep the same value range and callback contract.</string>
+    <string name="entry_desc_searchable_dropdown">Dropdown with a search field inside the panel, for option lists that no longer fit a simple select.</string>
+
+    <string name="showcase_slider_title">SLIDER</string>
+    <string name="showcase_slider_label">Opacity</string>
+    <string name="showcase_searchable_title">SEARCHABLE SELECT</string>
+    <string name="showcase_searchable_label">Section</string>
+    <string name="showcase_search_placeholder">Search sections</string>
+    <string name="showcase_no_match">No match</string>
 
     <string name="entry_desc_screen">Page shell with collapsing title, insets, scrolling and an optional bottom bar.</string>
     <string name="entry_desc_card">The standard 24dp surface; optionally clickable, with a custom container colour.</string>

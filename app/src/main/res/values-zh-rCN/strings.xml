@@ -55,6 +55,8 @@
     <string name="settings_ui_style_desc">同一份页面源码可用任一主题渲染。</string>
     <string name="settings_dark_mode">深色模式</string>
     <string name="settings_dark_mode_summary">不跟随系统设置</string>
+    <string name="settings_glass_bar">液态玻璃底栏</string>
+    <string name="settings_glass_bar_summary">让底栏采样并折射背后的页面（需要运行时 shader 支持）</string>
     <string name="settings_seed_colour">种子色</string>
     <string name="settings_seed_desc">Material 与 Miuix 都从这颗种子色生成完整色板。</string>
     <string name="settings_palette_style">调色板风格</string>

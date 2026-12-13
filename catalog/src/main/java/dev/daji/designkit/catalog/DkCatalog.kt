@@ -104,6 +104,19 @@ val DkCatalog: List<DkCatalogEntry> = listOf(
         """.trimIndent(),
     ),
     DkCatalogEntry(
+        id = "slider",
+        name = "DkSlider",
+        section = DkCatalogSection.Controls,
+        descriptionRes = R.string.entry_desc_slider,
+        snippet = """
+            DkSlider(
+                value = opacity,
+                onValueChange = { opacity = it },
+                valueRange = 0f..1f,
+            )
+        """.trimIndent(),
+    ),
+    DkCatalogEntry(
         id = "swatches",
         name = "DkColorSwatches",
         section = DkCatalogSection.Controls,
@@ -154,6 +167,21 @@ val DkCatalog: List<DkCatalogEntry> = listOf(
                 selected = style,
                 options = listOf("TonalSpot", "Vibrant", "Expressive"),
                 onSelect = { style = it },
+            )
+        """.trimIndent(),
+    ),
+    DkCatalogEntry(
+        id = "searchable-dropdown",
+        name = "DkSearchableDropdown",
+        section = DkCatalogSection.Inputs,
+        descriptionRes = R.string.entry_desc_searchable_dropdown,
+        snippet = """
+            DkSearchableDropdown(
+                label = "Section",
+                selected = section,
+                options = sections,
+                onSelect = { section = it },
+                placeholder = "Search sections",
             )
         """.trimIndent(),
     ),

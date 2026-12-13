@@ -139,6 +139,8 @@ fun SettingsScreen(
     onKeyColorChange: (Int) -> Unit,
     paletteStyle: DkPaletteStyle,
     onPaletteStyleChange: (DkPaletteStyle) -> Unit,
+    glassBar: Boolean,
+    onGlassBarChange: (Boolean) -> Unit,
     languageTag: String,
     onLanguageChange: (String) -> Unit,
     onOpenAbout: () -> Unit,
@@ -178,6 +180,15 @@ fun SettingsScreen(
                 summary = stringResource(R.string.settings_dark_mode_summary),
                 checked = dark,
                 onCheckedChange = onDarkChange,
+            )
+        }
+
+        DkCard(contentPadding = PaddingValues(0.dp)) {
+            DkSwitchRow(
+                title = stringResource(R.string.settings_glass_bar),
+                summary = stringResource(R.string.settings_glass_bar_summary),
+                checked = glassBar,
+                onCheckedChange = onGlassBarChange,
             )
         }
 

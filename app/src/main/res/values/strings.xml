@@ -55,6 +55,8 @@
     <string name="settings_ui_style_desc">The same screen source renders through either theme.</string>
     <string name="settings_dark_mode">Dark mode</string>
     <string name="settings_dark_mode_summary">Independent of the system setting</string>
+    <string name="settings_glass_bar">Liquid glass bar</string>
+    <string name="settings_glass_bar_summary">Let the bar sample and refract the page behind it (needs runtime shader support)</string>
     <string name="settings_seed_colour">Seed colour</string>
     <string name="settings_seed_desc">Material and Miuix both derive their full scheme from this seed.</string>
     <string name="settings_palette_style">Palette style</string>

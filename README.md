@@ -11,14 +11,15 @@
 | ![Detail](screenshots/v2_detail.png) | ![Dialog](screenshots/v2_dialog_zh.png) |
 | ![Chinese home](screenshots/v2_home_zh_top.png) | ![Dark](screenshots/settings_dark.png) |
 
-## 当前状态（v0.3）
+## 当前状态（v0.4）
 
 - **主题引擎**：7 种色彩模式 × 10 种调色板风格 × 3 代 ColorSpec；Material 与 Miuix 共用同一颗种子色（`:core`）。
-- **组件库**（`:components`）：`DkScreen`、`DkCard`、`DkSection`、`DkRow`、`DkSwitchRow`、`DkArrowRow`、`DkButton`、`DkSwitch`、`DkStatusTag`、`DkSegmented`、`DkColorSwatches`、`DkBottomBar`、`DkText`、`DkIcon`、`DkIconButton`、`DkDivider`、`DkEmptyState`、`DkTextField`、`DkSearchBar`、`DkDialog`、`DkCodeBlock`、`DkDropdown`、`DkBottomSheet`、`DkTabRow`。
+- **组件库**（`:components`）：`DkScreen`、`DkCard`、`DkSection`、`DkRow`、`DkSwitchRow`、`DkArrowRow`、`DkButton`、`DkSwitch`、`DkSlider`、`DkStatusTag`、`DkSegmented`、`DkColorSwatches`、`DkBottomBar`、`DkText`、`DkIcon`、`DkIconButton`、`DkDivider`、`DkEmptyState`、`DkTextField`、`DkSearchBar`、`DkDialog`、`DkCodeBlock`、`DkDropdown`、`DkSearchableDropdown`、`DkBottomSheet`、`DkTabRow`。
 - **折叠大标题顶栏**：随滚动连续缩放的标题、副标题渐隐、返回箭头；两套风格共用同一实现。
-- **浮动底栏**：Miuix 使用 `GlassNavigationBar`（液态玻璃 + 滑动指示器）；Material 使用自绘胶囊 + 滑动指示器。向下滚动自动隐藏，向上滚动或回到顶部恢复。
-- **返回栈**（`:app` 的 `DkNavigator`）：Tab 作为栈根，二级页面 `push`；系统返回键与顶栏返回箭头都 `pop`，不会直接退到桌面；底栏只在栈根显示。导航栈用 `rememberSaveable` 保存，Activity 重建后保留当前页面。
-- **中文/英文**：`values` + `values-zh-rCN`，设置页可即时切换（Activity 重建，保留导航栈与主题状态）；语言切换后布局已验证。
+- **浮动底栏**：移植 SukiSU 的 `FloatingBottomBar` 行为——等宽槽位、单个手势所有者（无 ripple 方块）、玻璃态指示器、可拖拽/点击切换。`drawBackdrop + vibrancy + lens` 在 Material 与 Miuix 下都提供液态玻璃；设置页可关闭玻璃回退为实心胶囊。
+- **横向切换**：四个 Tab 放在 `HorizontalPager` 中，左右滑动带页面动画，底栏胶囊跟随 `currentPage + offsetFraction` 连续移动；返回键在非首页 Tab 上先回首页。
+- **返回栈与滚动位置**（`:app` 的 `DkNavigator` + `DkScrollPositions`）：Tab 作为栈根，二级页面 `push`；系统返回键与顶栏返回箭头都 `pop`；底栏只在栈根显示。导航栈与每个路由的滚动位置一起 `rememberSaveable`，Activity 重建后页面和滚动偏移都保留。
+- **中文/英文**：`values` + `values-zh-rCN`，设置页可即时切换（Activity 重建，保留导航栈、滚动位置与主题状态）；语言切换后布局已验证。
 - **搜索与代码片段**（`:catalog`）：搜索过滤、组件详情、可复制的 Kotlin 片段。
 - **四模块**：`:core` / `:components` / `:catalog` / `:app`，依赖方向单向。
 
@@ -68,15 +69,17 @@ components/src/main/java/dev/daji/designkit/ui/
 ├── DkComponents.kt   # DkCard / DkSection / DkButton / DkSwitch / DkStatusTag / DkSegmented ...
 ├── DkRows.kt         # DkRow / DkSwitchRow / DkArrowRow
 ├── DkInputs.kt       # DkTextField / DkSearchBar / DkDialog / DkCodeBlock
-├── DkOverlays.kt     # DkDropdown / DkBottomSheet / DkTabRow
-└── DkShell.kt        # DkScreen（折叠顶栏）/ DkBottomBar（玻璃/滑动/自动隐藏）
+├── DkOverlays.kt     # DkDropdown / DkSearchableDropdown / DkBottomSheet / DkTabRow
+├── DkShell.kt        # DkScreen（折叠顶栏）/ DkBottomBar（玻璃/滑动/自动隐藏）
+└── liquid/           # 从 SukiSU 移植的 Lens / Vibrancy 玻璃着色器
 catalog/src/main/java/dev/daji/designkit/catalog/
 ├── CatalogScreen.kt  # 搜索、展示区、详情
 ├── DkCatalog.kt      # 组件元数据与代码片段
 └── Showcase.kt       # 可视化展示区
 app/src/main/java/dev/daji/designkit/
 ├── MainActivity.kt
-├── navigation/DkNavigator.kt
+├── navigation/DkNavigator.kt        # 返回栈（rememberSaveable）
+├── navigation/DkScrollPositions.kt  # 每路由滚动位置（rememberSaveable）
 └── screens/Screens.kt
 app/src/main/res/values/strings.xml          # English
 app/src/main/res/values-zh-rCN/strings.xml   # 中文
@@ -156,9 +159,11 @@ class Navigator(initial: Route) {
 - [x] 液态玻璃底栏 + 滑动指示器 + 滚动自动隐藏
 - [x] 搜索栏、`DkTextField`、`DkDialog`、`DkCodeBlock`
 - [x] 真实返回栈与返回键处理
-- [x] 语言切换保留当前路由
+- [x] 语言切换保留当前路由与滚动位置
 - [x] 中文/英文资源与语言切换
 - [x] `:core` / `:components` / `:catalog` / `:app` 模块拆分
-- [x] 下拉、底部弹层、标签页
+- [x] 下拉、底部弹层、标签页、可搜索下拉、自绘滑块
+- [x] 液态玻璃底栏（双风格）+ 设置开关
+- [x] 左右滑动切换 Tab，底栏胶囊连续跟随
 - [ ] 真机验证（玻璃与动态取色在模拟器上不完整）
-- [ ] 更多组件：滑块、可搜索下拉
+- [ ] 更多组件：可拖拽排序、日期选择

@@ -25,7 +25,9 @@ import dev.daji.designkit.ui.DkDropdown
 import dev.daji.designkit.ui.DkEmptyState
 import dev.daji.designkit.ui.DkIcons
 import dev.daji.designkit.ui.DkRow
+import dev.daji.designkit.ui.DkSearchableDropdown
 import dev.daji.designkit.ui.DkSection
+import dev.daji.designkit.ui.DkSlider
 import dev.daji.designkit.ui.DkSpacing
 import dev.daji.designkit.ui.DkStatusTag
 import dev.daji.designkit.ui.DkSwitchRow
@@ -34,6 +36,7 @@ import dev.daji.designkit.ui.DkText
 import dev.daji.designkit.ui.DkTextField
 import dev.daji.designkit.ui.DkTextStyle
 import dev.daji.designkit.ui.dkColors
+import kotlin.math.roundToInt
 
 @Composable
 internal fun ShowcaseSections() {
@@ -42,6 +45,8 @@ internal fun ShowcaseSections() {
     ShowcaseInputs()
     ShowcaseTabs()
     ShowcaseSelect()
+    ShowcaseSearchable()
+    ShowcaseSlider()
     ShowcaseSheet()
     ShowcaseStatus()
     ShowcaseRows()
@@ -170,6 +175,60 @@ internal fun ShowcaseSelect() {
             options = listOf("TonalSpot", "Vibrant", "Expressive", "Rainbow"),
             onSelect = { style = it },
         )
+    }
+}
+
+@Composable
+internal fun ShowcaseSearchable() {
+    val options = listOf(
+        stringResource(R.string.section_foundation),
+        stringResource(R.string.section_controls),
+        stringResource(R.string.section_inputs),
+        stringResource(R.string.section_feedback),
+        stringResource(R.string.section_lists),
+        stringResource(R.string.section_navigation),
+    )
+    var selected by remember { mutableStateOf(options.first()) }
+
+    DkSection(title = stringResource(R.string.showcase_searchable_title)) {
+        DkSearchableDropdown(
+            label = stringResource(R.string.showcase_searchable_label),
+            selected = selected,
+            options = options,
+            onSelect = { selected = it },
+            placeholder = stringResource(R.string.showcase_search_placeholder),
+            emptyText = stringResource(R.string.showcase_no_match),
+        )
+    }
+}
+
+@Composable
+internal fun ShowcaseSlider() {
+    var opacity by remember { mutableStateOf(0.35f) }
+
+    DkSection(title = stringResource(R.string.showcase_slider_title)) {
+        DkCard {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                DkText(
+                    text = stringResource(R.string.showcase_slider_label),
+                    style = DkTextStyle.Label,
+                )
+                DkText(
+                    text = "${(opacity * 100).roundToInt()}%",
+                    style = DkTextStyle.Caption,
+                    color = dkColors().primary,
+                )
+            }
+            Spacer(modifier = Modifier.height(DkSpacing.sm))
+            DkSlider(
+                value = opacity,
+                onValueChange = { opacity = it },
+                valueRange = 0f..1f,
+            )
+        }
     }
 }
 

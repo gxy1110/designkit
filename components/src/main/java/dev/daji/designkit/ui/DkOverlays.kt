@@ -118,6 +118,128 @@ fun DkDropdown(
 }
 
 /**
+ * Searchable variant of [DkDropdown]: the expanded panel starts with a search field and only
+ * lists matching options (capped so the panel stays compact inside a scrolling page).
+ */
+@Composable
+fun DkSearchableDropdown(
+    label: String,
+    selected: String,
+    options: List<String>,
+    onSelect: (String) -> Unit,
+    modifier: Modifier = Modifier,
+    placeholder: String = "Search",
+    clearContentDescription: String = "Clear",
+    emptyText: String = "No match",
+    enabled: Boolean = true,
+    maxVisibleOptions: Int = 6,
+) {
+    var expanded by remember { mutableStateOf(false) }
+    var query by remember { mutableStateOf("") }
+    val colors = dkColors()
+
+    val filtered = remember(query, options) {
+        val normalized = query.trim()
+        if (normalized.isEmpty()) {
+            options
+        } else {
+            options.filter { it.contains(normalized, ignoreCase = true) }
+        }
+    }
+
+    Column(modifier = modifier.fillMaxWidth()) {
+        DkCard(
+            modifier = Modifier.fillMaxWidth(),
+            onClick = if (enabled) {
+                ({
+                    expanded = !expanded
+                    if (expanded) query = ""
+                })
+            } else {
+                null
+            },
+            contentPadding = PaddingValues(DkSpacing.lg),
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(modifier = Modifier.weight(1f)) {
+                    DkText(
+                        text = label,
+                        style = DkTextStyle.Caption,
+                        color = colors.onSurfaceVariant,
+                    )
+                    Spacer(modifier = Modifier.height(DkSpacing.xxs))
+                    DkText(
+                        text = selected,
+                        style = DkTextStyle.Body,
+                        color = if (enabled) colors.onSurface else colors.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                DkIcon(
+                    imageVector = if (expanded) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown,
+                    tint = colors.onSurfaceVariant,
+                )
+            }
+        }
+
+        AnimatedVisibility(
+            visible = expanded,
+            enter = expandVertically() + fadeIn(),
+            exit = shrinkVertically() + fadeOut(),
+        ) {
+            DkCard(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = DkSpacing.sm),
+                contentPadding = PaddingValues(0.dp),
+            ) {
+                Column(modifier = Modifier.padding(DkSpacing.md)) {
+                    DkSearchBar(
+                        value = query,
+                        onValueChange = { query = it },
+                        placeholder = placeholder,
+                        clearContentDescription = clearContentDescription,
+                    )
+                }
+
+                val visible = filtered.take(maxVisibleOptions)
+                if (visible.isEmpty()) {
+                    DkText(
+                        text = emptyText,
+                        modifier = Modifier.padding(
+                            start = DkSpacing.lg,
+                            end = DkSpacing.lg,
+                            bottom = DkSpacing.md,
+                        ),
+                        style = DkTextStyle.Caption,
+                        color = colors.onSurfaceVariant,
+                    )
+                } else {
+                    visible.forEachIndexed { index, option ->
+                        DkRow(
+                            title = option,
+                            trailing = if (option == selected) {
+                                { DkIcon(imageVector = DkIcons.check, tint = colors.primary) }
+                            } else {
+                                null
+                            },
+                            showArrow = false,
+                            onClick = {
+                                onSelect(option)
+                                expanded = false
+                                query = ""
+                            },
+                        )
+                        if (index != visible.lastIndex) DkDivider()
+                    }
+                }
+            }
+        }
+    }
+}
+
+/**
  * Bottom sheet drawn by DesignKit. It uses a full-screen `Dialog` with a scrim and a
  * top-rounded card, so it behaves the same regardless of the Material/Miuix theme in scope.
  */
