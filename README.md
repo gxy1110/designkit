@@ -16,7 +16,7 @@
 - **主题引擎**：7 种色彩模式 × 10 种调色板风格 × 3 代 ColorSpec；Material 与 Miuix 共用同一颗种子色（`:core`）。
 - **组件库**（`:components`）：`DkScreen`、`DkCard`、`DkSection`、`DkRow`、`DkSwitchRow`、`DkArrowRow`、`DkButton`、`DkSwitch`、`DkSlider`、`DkStatusTag`、`DkSegmented`、`DkColorSwatches`、`DkBottomBar`、`DkText`、`DkIcon`、`DkIconButton`、`DkDivider`、`DkEmptyState`、`DkTextField`、`DkSearchBar`、`DkDialog`、`DkCodeBlock`、`DkDropdown`、`DkSearchableDropdown`、`DkBottomSheet`、`DkTabRow`。
 - **折叠大标题顶栏**：随滚动连续缩放的标题、副标题渐隐、返回箭头；两套风格共用同一实现。
-- **浮动底栏**：1:1 移植 SukiSU 的 `FloatingBottomBar`（`DampedDragAnimation` + `InteractiveHighlight` + `Lens`/`Vibrancy` 着色器）：阻尼拖拽、1.2× 按压放大（允许溢出底栏）、胶囊挤压回弹、玻璃透镜与边缘高光。玻璃开关只切换表面材质，实心模式复用同一套动画。
+- **浮动底栏**：1:1 移植 SukiSU 的 `FloatingBottomBar`：`DampedDragAnimation` 阻尼拖拽、1.2× 按压放大（允许溢出）、ghost 内容层 + `drawBackdrop/lens` 玻璃透镜指示器、边缘高光。玻璃开关只切换表面材质，实心模式复用同一套动画与挤压。
 - **横向切换**：四个 Tab 放在 `HorizontalPager` 中，左右滑动带页面动画；首屏不预组合相邻页，避免启动前几秒的主线程卡顿；返回键在非首页 Tab 上先回首页。
 - **滚动性能**：折叠顶栏只在 draw/layer 阶段读取滚动值；标题用 `graphicsLayer` 缩放；Catalog 拆成多个 `LazyColumn` item；底栏隐藏时暂停 backdrop 采样。
 - **统一间距**：`DkSection` 卡片间距 12dp，Catalog 分组卡 8dp 顶距，About/Home hero 同为 `primaryContainer` + 20dp 内边距。

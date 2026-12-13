@@ -1,6 +1,4 @@
-// Ported from SukiSU Nova's FloatingBottomBar (itself adapted from compose-miuix-ui, Apache 2.0).
-// The layout, damped drag, press scale, lens indicator and glass layers are kept 1:1; only the
-// theme lookups were replaced with DesignKit colors.
+﻿// Adapted from compose-miuix-ui example (IosLiquidGlassNavigationBar) 閳?Apache 2.0.
 
 package dev.daji.designkit.ui
 
@@ -13,6 +11,7 @@ import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -42,11 +41,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.dropShadow
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.shadow.Shadow
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
@@ -63,21 +63,21 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.zIndex
 import androidx.compose.ui.util.fastCoerceIn
 import androidx.compose.ui.util.lerp
-import dev.daji.designkit.ui.animation.DampedDragAnimation
-import dev.daji.designkit.ui.animation.InteractiveHighlight
+import kotlinx.coroutines.launch
 import dev.daji.designkit.ui.liquid.InnerShadow
 import dev.daji.designkit.ui.liquid.innerShadow
 import dev.daji.designkit.ui.liquid.lens
 import dev.daji.designkit.ui.liquid.rememberCombinedBackdrop
 import dev.daji.designkit.ui.liquid.vibrancy
-import kotlinx.coroutines.launch
+import dev.daji.designkit.ui.animation.DampedDragAnimation
+import dev.daji.designkit.ui.animation.InteractiveHighlight
 import top.yukonga.miuix.kmp.blur.Backdrop
 import top.yukonga.miuix.kmp.blur.blur
 import top.yukonga.miuix.kmp.blur.drawBackdrop
 import top.yukonga.miuix.kmp.blur.layerBackdrop
+import top.yukonga.miuix.kmp.blur.progressiveTextureBlurEffect
 import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
 import top.yukonga.miuix.kmp.material.EdgeLightSource
 import top.yukonga.miuix.kmp.material.EdgePeak
@@ -103,11 +103,19 @@ private val iosIndicatorSpecular = EdgeStroke(
     peak = EdgePeak.Dual,
 )
 
+// The reference point used by the EdgeStroke shader.
 private const val LIGHT_REF_X = 0.5f
 private const val LIGHT_REF_Y = 0.7f
-private const val GRAVITY_DIR_THRESHOLD_SQ = 0.01f
+private const val GRAVITY_DIR_THRESHOLD_SQ = 0.01f // |g_xy| > 0.1, 閳?6鎺?tilt
 private const val GRAVITY_ANGLE_STEP_RAD = (3.0 * PI / 180.0).toFloat()
 
+/** Full progressive-blur radius (dp) at the pill's bottom edge. */
+private const val PillProgressiveBlurRadius = 22f
+
+/** Blur tint layered over the progressive blur when the pill is not in liquid-glass mode. */
+private const val PillProgressiveTintAlpha = 0.22f
+
+/** Tracks gravity for the rim's primary light with a clockwise offset. */
 @Composable
 private fun rememberQuantizedGravityAngle(): State<Float> {
     val tiltState = rememberDeviceTilt()
@@ -116,8 +124,7 @@ private fun rememberQuantizedGravityAngle(): State<Float> {
             val tilt = tiltState.value
             val magnitudeSquared = tilt.gravityX * tilt.gravityX + tilt.gravityY * tilt.gravityY
             if (magnitudeSquared > GRAVITY_DIR_THRESHOLD_SQ) {
-                (atan2(tilt.gravityY, tilt.gravityX) / GRAVITY_ANGLE_STEP_RAD).roundToInt() *
-                    GRAVITY_ANGLE_STEP_RAD
+                (atan2(tilt.gravityY, tilt.gravityX) / GRAVITY_ANGLE_STEP_RAD).roundToInt() * GRAVITY_ANGLE_STEP_RAD
             } else {
                 (-PI / 2).toFloat()
             }
@@ -134,12 +141,7 @@ private fun rememberGravityRotatedHighlight(
     return remember(angle, base, extraDegrees) {
         derivedStateOf {
             val rad = angle.value + (extraDegrees * PI / 180.0).toFloat()
-            base.copy(
-                primary = base.primary.copy(
-                    x = LIGHT_REF_X + cos(rad),
-                    y = LIGHT_REF_Y + sin(rad),
-                ),
-            )
+            base.copy(primary = base.primary.copy(x = LIGHT_REF_X + cos(rad), y = LIGHT_REF_Y + sin(rad)))
         }
     }
 }
@@ -148,14 +150,10 @@ private fun rememberGravityRotatedHighlight(
 fun RowScope.DkFloatingBarItem(
     selected: Boolean,
     onClick: () -> Unit,
-    icon: ImageVector,
-    label: String,
-    selectedColor: Color,
-    unselectedColor: Color,
     modifier: Modifier = Modifier,
+    content: @Composable ColumnScope.() -> Unit
 ) {
     val scale = LocalFloatingBottomBarTabScale.current
-    val color = if (selected) selectedColor else unselectedColor
     Column(
         modifier
             .semantics(mergeDescendants = true) {
@@ -168,44 +166,30 @@ fun RowScope.DkFloatingBarItem(
             }
             .onKeyEvent { event ->
                 val activationKey = event.key == Key.Enter ||
-                    event.key == Key.NumPadEnter || event.key == Key.Spacebar
+                        event.key == Key.NumPadEnter || event.key == Key.Spacebar
                 if (activationKey) {
                     if (event.type == KeyEventType.KeyUp) onClick()
                     true
-                } else {
-                    false
-                }
+                } else false
             }
             .focusable()
             .fillMaxHeight()
             .weight(1f)
             .graphicsLayer {
-                val value = scale()
-                scaleX = value
-                scaleY = value
+                val scale = scale()
+                scaleX = scale
+                scaleY = scale
             },
         verticalArrangement = Arrangement.spacedBy(1.dp, Alignment.CenterVertically),
         horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        DkIcon(
-            imageVector = icon,
-            contentDescription = null,
-            modifier = Modifier.height(22.dp),
-            tint = color,
-        )
-        DkText(
-            text = label,
-            style = DkTextStyle.Caption,
-            color = color,
-            maxLines = 1,
-        )
-    }
+        content = content
+    )
 }
 
 @Composable
 fun DkLiquidBottomBar(
     selectedIndex: Int,
-    onSelected: (Int) -> Unit,
+    onSelected: (index: Int) -> Unit,
     backdrop: Backdrop?,
     tabsCount: Int,
     accentColor: Color,
@@ -217,9 +201,16 @@ fun DkLiquidBottomBar(
     modifier: Modifier = Modifier,
     content: @Composable RowScope.((Int) -> Unit) -> Unit,
 ) {
+    val isInDark = isDark
     val pillShape = remember { CircleShape }
-    val containerColor = if (glass) surfaceContainer.copy(alpha = 0.4f) else surfaceContainer
+    val containerColor = if (glass) {
+        surfaceContainer.copy(alpha = 0.4f)
+    } else {
+        surfaceContainer
+    }
 
+    val tabsBackdrop = rememberLayerBackdrop()
+    val safeBackdrop = backdrop ?: rememberLayerBackdrop()
     val density = LocalDensity.current
     val isLtr = LocalLayoutDirection.current == LayoutDirection.Ltr
     val animationScope = rememberCoroutineScope()
@@ -260,7 +251,9 @@ fun DkLiquidBottomBar(
             visibilityThreshold = 0.001f,
             initialScale = 1f,
             pressedScale = 78f / 56f,
-            canDrag = { offset -> offset.x in 0f..totalWidthPx },
+            canDrag = { offset ->
+                offset.x in 0f..totalWidthPx
+            },
             onDragStarted = { position ->
                 updateValue(indexAt(position.x).toFloat())
             },
@@ -291,7 +284,7 @@ fun DkLiquidBottomBar(
                         offsetAnimation.snapTo(offsetAnimation.value + dragAmount.x)
                     }
                 }
-            },
+            }
         )
     }
 
@@ -316,22 +309,22 @@ fun DkLiquidBottomBar(
             animationScope = animationScope,
             position = { size, _ ->
                 Offset(
-                    if (isLtr) {
-                        (dampedDragAnimation.value + 0.5f) * tabWidthPx + panelOffset
-                    } else {
-                        size.width - (dampedDragAnimation.value + 0.5f) * tabWidthPx + panelOffset
-                    },
-                    size.height / 2f,
+                    if (isLtr) (dampedDragAnimation.value + 0.5f) * tabWidthPx + panelOffset
+                    else size.width - (dampedDragAnimation.value + 0.5f) * tabWidthPx + panelOffset,
+                    size.height / 2f
                 )
-            },
+            }
         )
     }
 
     val baseHighlight = rememberGravityRotatedHighlight(extraDegrees = -45f)
+    val pillHighlight = rememberGravityRotatedHighlight(extraDegrees = 90f)
+
+    val combinedBackdrop = rememberCombinedBackdrop(safeBackdrop, tabsBackdrop)
 
     Box(
         modifier = modifier.width(IntrinsicSize.Min),
-        contentAlignment = Alignment.CenterStart,
+        contentAlignment = Alignment.CenterStart
     ) {
         Row(
             Modifier
@@ -342,14 +335,6 @@ fun DkLiquidBottomBar(
                 }
                 .selectableGroup()
                 .graphicsLayer { translationX = panelOffset }
-                .dropShadow(
-                    shape = pillShape,
-                    shadow = Shadow(
-                        radius = 10.dp,
-                        color = Color.Black,
-                        alpha = if (isDark) 0.2f else 0.1f,
-                    ),
-                )
                 .then(
                     if (glass && backdrop != null) {
                         Modifier.drawBackdrop(
@@ -359,10 +344,12 @@ fun DkLiquidBottomBar(
                                 padding = maxOf(padding, 40.dp.toPx())
                                 vibrancy()
                                 blur(4.dp.toPx(), 4.dp.toPx())
+                                lens(
+                                    refractionHeight = 24.dp.toPx(),
+                                    refractionAmount = 24.dp.toPx(),
+                                )
                             },
-                            onDrawFront = {
-                                drawEdgeStroke(pillShape, baseHighlight.value, 0.75f)
-                            },
+                            onDrawFront = { drawEdgeStroke(pillShape, baseHighlight.value, 0.75f) },
                             layerBlock = {
                                 val width = size.width.coerceAtLeast(1f)
                                 val s = lerp(
@@ -373,15 +360,28 @@ fun DkLiquidBottomBar(
                                 scaleX = s
                                 scaleY = s
                             },
-                            onDrawSurface = { drawRect(containerColor) },
+                            onDrawSurface = {
+                            val inset = 40.dp.toPx()
+                            drawRoundRect(
+                                color = containerColor,
+                                topLeft = Offset(inset, inset),
+                                size = Size(
+                                    (size.width - inset * 2f).coerceAtLeast(0f),
+                                    (size.height - inset * 2f).coerceAtLeast(0f),
+                                ),
+                                cornerRadius = CornerRadius(
+                                    ((size.height - inset * 2f).coerceAtLeast(0f)) / 2f,
+                                ),
+                            )
+                        },
                         )
                     } else {
                         Modifier
-                            .background(containerColor, pillShape)
+                            .clip(pillShape)
+                            .background(containerColor)
                             .border(1.dp, outlineColor, pillShape)
                     },
                 )
-                .then(interactiveHighlight.modifier.then(interactiveHighlight.gestureModifier))
                 .then(dampedDragAnimation.modifier)
                 .height(64.dp)
                 .padding(4.dp),
@@ -396,25 +396,101 @@ fun DkLiquidBottomBar(
             }
         }
 
+        if (glass && backdrop != null) {
+                Row(
+                    Modifier
+                        .clearAndSetSemantics {}
+                        .alpha(0f)
+                        .clip(pillShape)
+                        .layerBackdrop(tabsBackdrop)
+                        .graphicsLayer { translationX = panelOffset }
+                        .height(56.dp)
+                        .padding(horizontal = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    content = { content(::activateTab) }
+                )
+        }
+
         if (tabWidthPx > 0f) {
             val tabWidthDp = with(density) { tabWidthPx.toDp() }
-            Box(
-                Modifier
-                    .padding(horizontal = 4.dp)
-                    .graphicsLayer {
-                        val progressOffset = dampedDragAnimation.value * tabWidthPx
-                        translationX = if (isLtr) {
-                            progressOffset + panelOffset
-                        } else {
-                            -progressOffset + panelOffset
+            if (glass && backdrop != null) {
+                Box(
+                    Modifier
+                        .padding(horizontal = 4.dp)
+                        .graphicsLayer {
+                            val progressOffset = dampedDragAnimation.value * tabWidthPx
+                            translationX = if (isLtr) progressOffset + panelOffset else -progressOffset + panelOffset
                         }
-                        scaleX = dampedDragAnimation.scaleX
-                        scaleY = dampedDragAnimation.scaleY
-                    }
-                    .height(56.dp)
-                    .width(tabWidthDp)
-                    .clip(pillShape)
-                    .background(accentColor.copy(alpha = 0.18f)),
-            )        }
+                        .drawBackdrop(
+                            backdrop = combinedBackdrop,
+                            shape = { pillShape },
+                            effects = {
+                                val progress = dampedDragAnimation.pressProgress
+                                lens(
+                                    refractionHeight = 10.dp.toPx() * progress,
+                                    refractionAmount = 14.dp.toPx() * progress,
+                                    depthEffect = true,
+                                    chromaticAberration = 0.5f,
+                                )
+                            },
+                            onDrawFront = { drawEdgeStroke(pillShape, pillHighlight.value, dampedDragAnimation.pressProgress) },
+                            layerBlock = {
+                                scaleX = dampedDragAnimation.scaleX
+                                scaleY = dampedDragAnimation.scaleY
+                                val velocity = dampedDragAnimation.velocity / 10f
+                                scaleX /= 1f - (velocity * 0.75f).fastCoerceIn(-0.2f, 0.2f)
+                                scaleY *= 1f - (velocity * 0.25f).fastCoerceIn(-0.2f, 0.2f)
+                            },
+                            onDrawSurface = {
+                                val progress = dampedDragAnimation.pressProgress
+                                drawRect(
+                                    color = if (!isInDark) Color.Black.copy(alpha = 0.1f) else Color.White.copy(alpha = 0.1f),
+                                    alpha = 1f - progress,
+                                )
+                                drawRect(Color.Black.copy(alpha = 0.03f * progress))
+                            },
+                        )
+                        .innerShadow(shape = pillShape) {
+                            InnerShadow(
+                                radius = 8.dp * dampedDragAnimation.pressProgress,
+                                color = Color.Black.copy(alpha = 0.15f),
+                                alpha = dampedDragAnimation.pressProgress,
+                            )
+                        }
+                        .height(56.dp)
+                        .width(tabWidthDp)
+                )
+            } else {
+                Box(
+                    Modifier
+                        .padding(horizontal = 4.dp)
+                        .graphicsLayer {
+                            val progressOffset = dampedDragAnimation.value * tabWidthPx
+                            translationX = if (isLtr) {
+                                progressOffset + panelOffset
+                            } else {
+                                -progressOffset + panelOffset
+                            }
+                            scaleX = dampedDragAnimation.scaleX
+                            scaleY = dampedDragAnimation.scaleY
+                        }
+                        .clip(pillShape)
+                        .background(accentColor.copy(alpha = 0.15f), pillShape)
+                        .height(56.dp)
+                        .width(tabWidthDp),
+                )
+            }
+        }
     }
 }
+
+
+
+
+
+
+
+
+
+
+

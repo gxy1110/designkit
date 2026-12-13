@@ -102,14 +102,28 @@ fun DkBottomBar(
                     .fillMaxWidth(),
             ) { activateTab ->
                 items.forEachIndexed { index, item ->
+                    val tint = if (index == selectedIndex) {
+                        colors.primary
+                    } else {
+                        colors.onSurfaceVariant
+                    }
                     DkFloatingBarItem(
                         selected = index == selectedIndex,
                         onClick = { activateTab(index) },
-                        icon = item.icon,
-                        label = item.label,
-                        selectedColor = colors.primary,
-                        unselectedColor = colors.onSurfaceVariant,
-                    )
+                    ) {
+                        DkIcon(
+                            imageVector = item.icon,
+                            contentDescription = null,
+                            modifier = Modifier.height(22.dp),
+                            tint = tint,
+                        )
+                        DkText(
+                            text = item.label,
+                            style = DkTextStyle.Caption,
+                            color = tint,
+                            maxLines = 1,
+                        )
+                    }
                 }
             }
         }
