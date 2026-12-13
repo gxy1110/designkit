@@ -34,7 +34,7 @@ skill 负责“怎么设计、用哪些 `Dk*` 组件、遵守哪些令牌与检�
 - **折叠大标题顶栏**：随滚动连续缩放的标题、副标题渐隐、返回箭头；两套风格共用同一实现。
 - **浮动底栏**：1:1 移植 SukiSU 的 `FloatingBottomBar`：`DampedDragAnimation` 阻尼拖拽、1.2× 按压放大（允许溢出）、ghost 内容层 + `drawBackdrop/lens` 玻璃透镜指示器、边缘高光。玻璃开关只切换表面材质，实心模式复用同一套动画与挤压。
 - **横向切换**：四个 Tab 放在 `HorizontalPager` 中，左右滑动带页面动画；首屏不预组合相邻页，避免启动前几秒的主线程卡顿；返回键在非首页 Tab 上先回首页。
-- **滚动性能**：折叠顶栏只在 draw/layer 阶段读取滚动值；标题用 `graphicsLayer` 缩放；Catalog 拆成多个 `LazyColumn` item；底栏隐藏时暂停 backdrop 采样。
+- **滚动性能**：折叠顶栏只在 draw/layer 阶段读取滚动值；标题用 `graphicsLayer` 缩放；Catalog 拆成多个 `LazyColumn` item；底栏始终录制 backdrop，避免重新显示时整条变透明。
 - **统一间距**：`DkSection` 卡片间距 12dp，Catalog 分组卡 8dp 顶距，About/Home hero 同为 `primaryContainer` + 20dp 内边距。
 - **返回栈与滚动位置**（`:app` 的 `DkNavigator` + `DkScrollPositions`）：Tab 作为栈根，二级页面 `push`；系统返回键与顶栏返回箭头都 `pop`；底栏只在栈根显示。导航栈与每个路由的滚动位置一起 `rememberSaveable`，Activity 重建后页面和滚动偏移都保留。
 - **中文/英文**：`values` + `values-zh-rCN`，设置页可即时切换（Activity 重建，保留导航栈、滚动位置与主题状态）；语言切换后布局已验证。

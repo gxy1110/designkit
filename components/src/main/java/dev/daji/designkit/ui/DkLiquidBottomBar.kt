@@ -1,4 +1,4 @@
-﻿// Adapted from compose-miuix-ui example (IosLiquidGlassNavigationBar) 閳?Apache 2.0.
+// Adapted from compose-miuix-ui example (IosLiquidGlassNavigationBar), Apache 2.0.
 
 package dev.daji.designkit.ui
 
@@ -106,7 +106,7 @@ private val iosIndicatorSpecular = EdgeStroke(
 // The reference point used by the EdgeStroke shader.
 private const val LIGHT_REF_X = 0.5f
 private const val LIGHT_REF_Y = 0.7f
-private const val GRAVITY_DIR_THRESHOLD_SQ = 0.01f // |g_xy| > 0.1, 閳?6鎺?tilt
+private const val GRAVITY_DIR_THRESHOLD_SQ = 0.01f // |g_xy| > 0.1 — about 6 degrees of tilt.
 private const val GRAVITY_ANGLE_STEP_RAD = (3.0 * PI / 180.0).toFloat()
 
 /** Full progressive-blur radius (dp) at the pill's bottom edge. */
@@ -203,8 +203,13 @@ fun DkLiquidBottomBar(
 ) {
     val isInDark = isDark
     val pillShape = remember { CircleShape }
+    val glassBase = if (isDark) {
+        surfaceContainer
+    } else {
+        Color.White
+    }
     val containerColor = if (glass) {
-        surfaceContainer.copy(alpha = 0.4f)
+        glassBase.copy(alpha = 0.82f)
     } else {
         surfaceContainer
     }
@@ -335,6 +340,14 @@ fun DkLiquidBottomBar(
                 }
                 .selectableGroup()
                 .graphicsLayer { translationX = panelOffset }
+                .dropShadow(
+                    shape = pillShape,
+                    shadow = Shadow(
+                        radius = 12.dp,
+                        color = Color.Black,
+                        alpha = if (isInDark) 0.32f else 0.14f,
+                    ),
+                )
                 .then(
                     if (glass && backdrop != null) {
                         Modifier.drawBackdrop(
@@ -343,7 +356,7 @@ fun DkLiquidBottomBar(
                             effects = {
                                 padding = maxOf(padding, 40.dp.toPx())
                                 vibrancy()
-                                blur(4.dp.toPx(), 4.dp.toPx())
+                                blur(8.dp.toPx(), 8.dp.toPx())
                                 lens(
                                     refractionHeight = 24.dp.toPx(),
                                     refractionAmount = 24.dp.toPx(),
@@ -360,28 +373,15 @@ fun DkLiquidBottomBar(
                                 scaleX = s
                                 scaleY = s
                             },
-                            onDrawSurface = {
-                            val inset = 40.dp.toPx()
-                            drawRoundRect(
-                                color = containerColor,
-                                topLeft = Offset(inset, inset),
-                                size = Size(
-                                    (size.width - inset * 2f).coerceAtLeast(0f),
-                                    (size.height - inset * 2f).coerceAtLeast(0f),
-                                ),
-                                cornerRadius = CornerRadius(
-                                    ((size.height - inset * 2f).coerceAtLeast(0f)) / 2f,
-                                ),
-                            )
-                        },
+                            onDrawSurface = { drawRect(containerColor) },
                         )
                     } else {
                         Modifier
                             .clip(pillShape)
                             .background(containerColor)
-                            .border(1.dp, outlineColor, pillShape)
                     },
                 )
+                .border(1.dp, outlineColor.copy(alpha = 0.35f), pillShape)
                 .then(dampedDragAnimation.modifier)
                 .height(64.dp)
                 .padding(4.dp),
@@ -450,6 +450,7 @@ fun DkLiquidBottomBar(
                                 drawRect(Color.Black.copy(alpha = 0.03f * progress))
                             },
                         )
+                        .clip(pillShape)
                         .innerShadow(shape = pillShape) {
                             InnerShadow(
                                 radius = 8.dp * dampedDragAnimation.pressProgress,
@@ -483,14 +484,3 @@ fun DkLiquidBottomBar(
         }
     }
 }
-
-
-
-
-
-
-
-
-
-
-

@@ -205,13 +205,12 @@ private fun DesignKitApp(
                     .fillMaxSize()
                     .background(colors.background),
             ) {
-                val captureBackdrop = backdrop != null && chromeState.bottomBarVisible
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
                         .then(
-                            if (captureBackdrop) {
-                                Modifier.layerBackdrop(backdrop!!)
+                            if (backdrop != null) {
+                                Modifier.layerBackdrop(backdrop)
                             } else {
                                 Modifier
                             },
