@@ -47,7 +47,15 @@ fun DkRow(
             ),
             headlineContent = { DkText(text = title, color = colors.onSurface) },
             supportingContent = summary?.let {
-                { DkText(text = it, style = DkTextStyle.Caption, color = colors.onSurfaceVariant) }
+                {
+                    DkText(
+                        text = it,
+                        style = DkTextStyle.Caption,
+                        color = colors.onSurfaceVariant,
+                        maxLines = 2,
+                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                    )
+                }
             },
             leadingContent = leadingIcon?.let {
                 { DkIcon(imageVector = it, tint = colors.primary) }
@@ -78,6 +86,8 @@ fun DkRow(
                     modifier = Modifier.padding(top = 2.dp),
                     style = DkTextStyle.Caption,
                     color = colors.onSurfaceVariant,
+                    maxLines = 2,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                 )
             }
         }

@@ -1,4 +1,91 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">DesignKit</string>
+
+    <string name="nav_home">Home</string>
+    <string name="nav_catalog">Catalog</string>
+    <string name="nav_settings">Settings</string>
+    <string name="nav_about">About</string>
+
+    <string name="title_home">Home</string>
+    <string name="title_catalog">Catalog</string>
+    <string name="title_settings">Settings</string>
+    <string name="title_about">About</string>
+    <string name="title_component">Component</string>
+
+    <string name="subtitle_home">DesignKit, two design languages, one source</string>
+    <string name="subtitle_catalog">Every Dk component, searchable</string>
+    <string name="subtitle_settings">Theme, tokens and navigation</string>
+    <string name="subtitle_about">Version, credits and license</string>
+    <string name="subtitle_component">Component detail and code</string>
+
+    <string name="back">Back</string>
+    <string name="component_not_found">Component not found</string>
+    <string name="component_not_found_desc">It may have been removed from the catalog.</string>
+
+    <string name="home_hero_title">DesignKit</string>
+    <string name="home_hero_desc">One screen, two design languages. Material 3 Expressive and Miuix share the same tokens, components and page code.</string>
+    <string name="home_tag_styles">2 styles</string>
+    <string name="home_tag_codebase">1 codebase</string>
+
+    <string name="stats_components">Components</string>
+    <string name="stats_color_modes">Color modes</string>
+    <string name="stats_palette_styles">Palette styles</string>
+    <string name="stats_card_radius">Card radius</string>
+
+    <string name="section_whats_inside">WHAT\'S INSIDE</string>
+    <string name="row_dual_title">Dual design languages</string>
+    <string name="row_dual_summary">Swap Material and Miuix at runtime, no screen rewrite</string>
+    <string name="tag_built_in">Built in</string>
+    <string name="row_tokens_title">Design tokens</string>
+    <string name="row_tokens_summary">Spacing, radius, type and colour roles in one place</string>
+    <string name="tag_tokens">Tokens</string>
+    <string name="row_library_title">Component library</string>
+    <string name="row_library_summary">Cards, rows, buttons, switches, tags and navigation</string>
+    <string name="tag_dk">Dk*</string>
+
+    <string name="section_quick_actions">QUICK ACTIONS</string>
+    <string name="row_gallery_title">Open component gallery</string>
+    <string name="row_gallery_summary">Every Dk component rendered in the current style</string>
+    <string name="row_theme_title">Tune the theme</string>
+    <string name="row_theme_summary">Style, dark mode, seed colour and palette</string>
+
+    <string name="settings_section_appearance">APPEARANCE</string>
+    <string name="settings_ui_style">UI style</string>
+    <string name="settings_ui_style_desc">The same screen source renders through either theme.</string>
+    <string name="settings_dark_mode">Dark mode</string>
+    <string name="settings_dark_mode_summary">Independent of the system setting</string>
+    <string name="settings_seed_colour">Seed colour</string>
+    <string name="settings_seed_desc">Material and Miuix both derive their full scheme from this seed.</string>
+    <string name="settings_palette_style">Palette style</string>
+
+    <string name="settings_section_tokens">TOKENS</string>
+    <string name="token_page_gutter">Page gutter</string>
+    <string name="token_card_radius">Card radius</string>
+    <string name="token_spacing_step">Spacing step</string>
+    <string name="token_touch_target">Minimum touch target</string>
+
+    <string name="settings_section_info">INFO</string>
+    <string name="settings_about">About DesignKit</string>
+    <string name="settings_about_summary">Version, credits and license</string>
+
+    <string name="settings_language">Language</string>
+    <string name="settings_language_summary">Interface language, applied immediately</string>
+    <string name="language_english">English</string>
+    <string name="language_chinese">中文</string>
+
+    <string name="about_version">Version 0.1.0 · template</string>
+    <string name="about_desc">A dual-style Android UI foundation extracted from the SukiSU Nova manager, with every root, kernel and module feature removed.</string>
+    <string name="section_built_with">BUILT WITH</string>
+    <string name="role_runtime">UI runtime</string>
+    <string name="role_design_a">Design language A</string>
+    <string name="role_design_b">Design language B</string>
+    <string name="role_palette">Palette generation</string>
+    <string name="section_license">LICENSE</string>
+    <string name="license_name">GPL-3.0-or-later</string>
+    <string name="license_body">DesignKit is derived from SukiSU Nova (GPL-3.0-or-later). If you ship it inside an application, that application must comply with the GPL. The SukiSU artwork is not part of this template.</string>
+    <string name="section_acknowledgements">ACKNOWLEDGEMENTS</string>
+    <string name="role_reference">Source of the reference UI</string>
+    <string name="role_lineage">Original project lineage</string>
+    <string name="role_miuix">Miuix design language</string>
 </resources>

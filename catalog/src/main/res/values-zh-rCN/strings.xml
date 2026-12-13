@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="catalog_search_placeholder">搜索组件</string>
+    <string name="catalog_clear_search">清空搜索</string>
+    <string name="catalog_all_components">全部组件</string>
+    <string name="catalog_no_match">没有匹配的组件</string>
+    <string name="catalog_no_match_desc">试试 Button、Row 或 Dialog 等名称。</string>
+    <string name="catalog_code">代码</string>
+    <string name="catalog_kotlin">KOTLIN</string>
+    <string name="catalog_copy">复制</string>
+    <string name="catalog_dk_tag">Dk*</string>
+
+    <string name="section_foundation">基础</string>
+    <string name="section_controls">控件</string>
+    <string name="section_inputs">输入</string>
+    <string name="section_feedback">反馈</string>
+    <string name="section_lists">列表</string>
+    <string name="section_navigation">导航</string>
+
+    <string name="showcase_buttons_title">按钮</string>
+    <string name="showcase_buttons_desc">三级强调，形状与动效完全一致。</string>
+    <string name="showcase_primary">主要操作</string>
+    <string name="showcase_tonal">次要操作</string>
+    <string name="showcase_text">文字操作</string>
+    <string name="showcase_controls_title">控件</string>
+    <string name="showcase_notifications_title">通知</string>
+    <string name="showcase_notifications_summary">在主页显示角标</string>
+    <string name="showcase_analytics_title">使用统计</string>
+    <string name="showcase_analytics_summary">默认关闭，始终需要主动开启</string>
+    <string name="showcase_status_title">状态</string>
+    <string name="showcase_status_desc">标签取语义色的 14% 透明底，因此会跟随色板，而不是写死红绿。</string>
+    <string name="showcase_active">使用中</string>
+    <string name="showcase_synced">已同步</string>
+    <string name="showcase_error">错误</string>
+    <string name="showcase_rows_title">列表行</string>
+    <string name="showcase_arrow_title">箭头行</string>
+    <string name="showcase_arrow_summary">可跳转的视觉提示</string>
+    <string name="showcase_plain_title">普通行</string>
+    <string name="showcase_plain_summary">不可点击时不显示箭头</string>
+    <string name="showcase_empty_section">空状态</string>
+    <string name="showcase_empty_title">这里还没有内容</string>
+    <string name="showcase_empty_desc">空列表应说明原因，而不是留下一片空白。</string>
+    <string name="showcase_inputs_title">输入</string>
+    <string name="showcase_input_placeholder">输入一些文字</string>
+    <string name="showcase_open_dialog">打开对话框</string>
+    <string name="showcase_dialog_title">DesignKit 对话框</string>
+    <string name="showcase_dialog_message">这个对话框在两种设计语言下都由 DesignKit 绘制，圆角、内边距与按钮顺序保持一致。</string>
+    <string name="showcase_dialog_confirm">确定</string>
+    <string name="showcase_dialog_dismiss">取消</string>
+
+    <string name="entry_desc_screen">页面外壳：可折叠标题、系统栏内边距、滚动容器与可选底栏。</string>
+    <string name="entry_desc_card">标准 24dp 圆角表面，可点击，也可自定义容器色。</string>
+    <string name="entry_desc_section">带主色标签与 24dp 上边距的分节容器，用来分组卡片。</string>
+    <string name="entry_desc_button">主要、次要与文字三级强调，形状与动效一致。</string>
+    <string name="entry_desc_switch">二元开关，分别映射到 Material Switch 与 Miuix Switch。</string>
+    <string name="entry_desc_segmented">两到四个选项的胶囊选择器，用于风格与调色板。</string>
+    <string name="entry_desc_swatches">横向种子色选择器，选中项带描边。</string>
+    <string name="entry_desc_text_field">单行输入框；Material 为描边样式，Miuix 为同尺寸胶囊。</string>
+    <string name="entry_desc_search_bar">带放大镜与清空操作的搜索框。</string>
+    <string name="entry_desc_dialog">两种设计语言下都由 DesignKit 绘制的确认对话框。</string>
+    <string name="entry_desc_status_tag">跟随当前色板的胶囊状态标签。</string>
+    <string name="entry_desc_empty_state">为空列表解释原因，而不是留下空白。</string>
+    <string name="entry_desc_code_block">等宽字体、可横向滚动、支持复制的代码片段。</string>
+    <string name="entry_desc_row">带前置图标、说明、尾部插槽与箭头的列表/设置行。</string>
+    <string name="entry_desc_switch_row">整行可点击的开关设置行。</string>
+    <string name="entry_desc_arrow_row">带箭头的跳转行；设置 onClick 时的默认形态。</string>
+    <string name="entry_desc_bottom_bar">浮动胶囊底栏；Miuix 渲染液态玻璃，Material 使用滑动胶囊，向下滚动自动隐藏。</string>
+</resources>

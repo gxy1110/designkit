@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">DesignKit</string>
+
+    <string name="nav_home">主页</string>
+    <string name="nav_catalog">组件</string>
+    <string name="nav_settings">设置</string>
+    <string name="nav_about">关于</string>
+
+    <string name="title_home">主页</string>
+    <string name="title_catalog">组件库</string>
+    <string name="title_settings">设置</string>
+    <string name="title_about">关于</string>
+    <string name="title_component">组件</string>
+
+    <string name="subtitle_home">DesignKit，两种设计语言，一份源码</string>
+    <string name="subtitle_catalog">所有 Dk 组件，支持搜索</string>
+    <string name="subtitle_settings">主题、令牌与导航</string>
+    <string name="subtitle_about">版本、致谢与许可证</string>
+    <string name="subtitle_component">组件详情与代码</string>
+
+    <string name="back">返回</string>
+    <string name="component_not_found">找不到该组件</string>
+    <string name="component_not_found_desc">它可能已从组件目录中移除。</string>
+
+    <string name="home_hero_title">DesignKit</string>
+    <string name="home_hero_desc">一份页面源码，两种设计语言。Material 3 Expressive 与 Miuix 共用同一套令牌、组件与页面代码。</string>
+    <string name="home_tag_styles">2 种风格</string>
+    <string name="home_tag_codebase">1 份源码</string>
+
+    <string name="stats_components">组件</string>
+    <string name="stats_color_modes">色彩模式</string>
+    <string name="stats_palette_styles">调色板风格</string>
+    <string name="stats_card_radius">卡片圆角</string>
+
+    <string name="section_whats_inside">内容概览</string>
+    <string name="row_dual_title">双设计语言</string>
+    <string name="row_dual_summary">运行时切换 Material 与 Miuix，无需重写页面</string>
+    <string name="tag_built_in">内置</string>
+    <string name="row_tokens_title">设计令牌</string>
+    <string name="row_tokens_summary">间距、圆角、字体与色彩角色集中管理</string>
+    <string name="tag_tokens">令牌</string>
+    <string name="row_library_title">组件库</string>
+    <string name="row_library_summary">卡片、列表行、按钮、开关、标签与导航</string>
+    <string name="tag_dk">Dk*</string>
+
+    <string name="section_quick_actions">快捷操作</string>
+    <string name="row_gallery_title">打开组件画廊</string>
+    <string name="row_gallery_summary">按当前风格渲染所有 Dk 组件</string>
+    <string name="row_theme_title">调整主题</string>
+    <string name="row_theme_summary">风格、深色、种子色与调色板</string>
+
+    <string name="settings_section_appearance">外观</string>
+    <string name="settings_ui_style">界面风格</string>
+    <string name="settings_ui_style_desc">同一份页面源码可用任一主题渲染。</string>
+    <string name="settings_dark_mode">深色模式</string>
+    <string name="settings_dark_mode_summary">不跟随系统设置</string>
+    <string name="settings_seed_colour">种子色</string>
+    <string name="settings_seed_desc">Material 与 Miuix 都从这颗种子色生成完整色板。</string>
+    <string name="settings_palette_style">调色板风格</string>
+
+    <string name="settings_section_tokens">设计令牌</string>
+    <string name="token_page_gutter">页面边距</string>
+    <string name="token_card_radius">卡片圆角</string>
+    <string name="token_spacing_step">间距步长</string>
+    <string name="token_touch_target">最小触控区域</string>
+
+    <string name="settings_section_info">信息</string>
+    <string name="settings_about">关于 DesignKit</string>
+    <string name="settings_about_summary">版本、致谢与许可证</string>
+
+    <string name="settings_language">语言</string>
+    <string name="settings_language_summary">界面语言，立即生效</string>
+    <string name="language_english">English</string>
+    <string name="language_chinese">中文</string>
+
+    <string name="about_version">版本 0.1.0 · 模板</string>
+    <string name="about_desc">从 SukiSU Nova 管理器剥离出的双风格安卓 UI 基础，已移除全部 root、内核与模块功能。</string>
+    <string name="section_built_with">构建于</string>
+    <string name="role_runtime">UI 运行时</string>
+    <string name="role_design_a">设计语言 A</string>
+    <string name="role_design_b">设计语言 B</string>
+    <string name="role_palette">色板生成</string>
+    <string name="section_license">许可证</string>
+    <string name="license_name">GPL-3.0-or-later</string>
+    <string name="license_body">DesignKit 源自 SukiSU Nova（GPL-3.0-or-later）。若将其用于应用内发布，该应用也需遵守 GPL。SukiSU 的角色插画不属于本模板。</string>
+    <string name="section_acknowledgements">致谢</string>
+    <string name="role_reference">参考 UI 的来源</string>
+    <string name="role_lineage">项目谱系</string>
+    <string name="role_miuix">Miuix 设计语言</string>
+</resources>

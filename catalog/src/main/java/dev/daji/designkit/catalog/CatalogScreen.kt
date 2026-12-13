@@ -1,7 +1,6 @@
 package dev.daji.designkit.catalog
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -11,124 +10,117 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import dev.daji.designkit.ui.DkButton
-import dev.daji.designkit.ui.DkButtonVariant
 import dev.daji.designkit.ui.DkCard
+import dev.daji.designkit.ui.DkCodeBlock
 import dev.daji.designkit.ui.DkDivider
 import dev.daji.designkit.ui.DkEmptyState
-import dev.daji.designkit.ui.DkIcon
 import dev.daji.designkit.ui.DkIcons
 import dev.daji.designkit.ui.DkRow
+import dev.daji.designkit.ui.DkSearchBar
 import dev.daji.designkit.ui.DkSection
 import dev.daji.designkit.ui.DkSpacing
 import dev.daji.designkit.ui.DkStatusTag
-import dev.daji.designkit.ui.DkSwitchRow
 import dev.daji.designkit.ui.DkText
 import dev.daji.designkit.ui.DkTextStyle
 import dev.daji.designkit.ui.dkColors
 
 /**
- * The component gallery. It is a separate module on purpose: a host app can ship the
- * `:catalog` only in debug builds without pulling the demo screens into release.
+ * The searchable component directory.
+ *
+ * Every entry carries the snippet that a host would copy into its own screen, so the catalog is
+ * the executable documentation of the component API rather than a static link list.
  */
 @Composable
-fun CatalogScreen() {
+fun CatalogScreen(onOpenComponent: (String) -> Unit) {
     val colors = dkColors()
-    var notifications by remember { mutableStateOf(true) }
-    var analytics by remember { mutableStateOf(false) }
+    var query by rememberSaveable { mutableStateOf("") }
 
-    DkSection(title = "BUTTONS") {
-        DkCard {
-            DkText(
-                text = "Three emphasis levels, identical shape and motion.",
-                style = DkTextStyle.Caption,
-                color = colors.onSurfaceVariant,
-            )
-            Spacer(modifier = Modifier.height(DkSpacing.md))
-            Column(verticalArrangement = Arrangement.spacedBy(DkSpacing.sm)) {
-                DkButton(
-                    text = "Primary action",
-                    onClick = {},
-                    leadingIcon = DkIcons.check,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                DkButton(
-                    text = "Tonal action",
-                    onClick = {},
-                    variant = DkButtonVariant.Tonal,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                DkButton(
-                    text = "Text action",
-                    onClick = {},
-                    variant = DkButtonVariant.Text,
-                    modifier = Modifier.fillMaxWidth(),
-                )
+    val sectionLabels = DkCatalogSection.entries
+        .map { it to stringResource(it.labelRes) }
+        .toMap()
+    val normalized = query.trim()
+    val filtered = remember(normalized, sectionLabels) {
+        if (normalized.isEmpty()) {
+            DkCatalog
+        } else {
+            DkCatalog.filter { entry ->
+                entry.name.contains(normalized, ignoreCase = true) ||
+                    sectionLabels[entry.section]?.contains(normalized, ignoreCase = true) == true
             }
         }
     }
 
-    DkSection(title = "CONTROLS") {
-        DkCard(contentPadding = PaddingValues(0.dp)) {
-            DkSwitchRow(
-                title = "Notifications",
-                summary = "Show a badge on the home screen",
-                checked = notifications,
-                onCheckedChange = { notifications = it },
-            )
-            DkDivider()
-            DkSwitchRow(
-                title = "Usage analytics",
-                summary = "Off by default, always opt-in",
-                checked = analytics,
-                onCheckedChange = { analytics = it },
-            )
-        }
+    DkSearchBar(
+        value = query,
+        onValueChange = { query = it },
+        modifier = Modifier.fillMaxWidth(),
+        placeholder = stringResource(R.string.catalog_search_placeholder),
+        clearContentDescription = stringResource(R.string.catalog_clear_search),
+    )
+
+    if (normalized.isEmpty()) {
+        ShowcaseSections()
     }
 
-    DkSection(title = "STATUS") {
-        DkCard {
-            Row(horizontalArrangement = Arrangement.spacedBy(DkSpacing.sm)) {
-                DkStatusTag(text = "Active")
-                DkStatusTag(text = "Synced", color = colors.primary)
-                DkStatusTag(text = "Error", color = colors.error)
+    DkSection(title = stringResource(R.string.catalog_all_components)) {
+        if (filtered.isEmpty()) {
+            DkCard {
+                DkEmptyState(
+                    title = stringResource(R.string.catalog_no_match),
+                    description = stringResource(R.string.catalog_no_match_desc),
+                    icon = DkIcons.search,
+                )
             }
-            Spacer(modifier = Modifier.height(DkSpacing.md))
-            DkText(
-                text = "Tags use a 14% tint of the tone colour, so they follow the palette instead of hard-coded green/red.",
-                style = DkTextStyle.Caption,
-                color = colors.onSurfaceVariant,
-            )
+        } else {
+            filtered.groupBy { it.section }.forEach { (section, entries) ->
+                DkCard(contentPadding = PaddingValues(0.dp)) {
+                    entries.forEachIndexed { index, entry ->
+                        DkRow(
+                            title = entry.name,
+                            summary = stringResource(entry.descriptionRes),
+                            leadingIcon = DkIcons.catalog,
+                            trailing = {
+                                DkStatusTag(text = sectionLabels[section].orEmpty())
+                            },
+                            onClick = { onOpenComponent(entry.id) },
+                        )
+                        if (index != entries.lastIndex) DkDivider()
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun CatalogDetailContent(entry: DkCatalogEntry) {
+    val colors = dkColors()
+
+    DkCard(contentPadding = PaddingValues(DkSpacing.xl)) {
+        DkText(text = entry.name, style = DkTextStyle.Title)
+        Spacer(modifier = Modifier.height(DkSpacing.xs))
+        DkText(
+            text = stringResource(entry.descriptionRes),
+            style = DkTextStyle.Body,
+            color = colors.onSurfaceVariant,
+        )
+        Spacer(modifier = Modifier.height(DkSpacing.md))
+        Row(horizontalArrangement = Arrangement.spacedBy(DkSpacing.sm)) {
+            DkStatusTag(text = stringResource(entry.section.labelRes))
+            DkStatusTag(text = stringResource(R.string.catalog_dk_tag))
         }
     }
 
-    DkSection(title = "ROWS") {
-        DkCard(contentPadding = PaddingValues(0.dp)) {
-            DkRow(
-                title = "Arrow row",
-                summary = "Navigation affordance",
-                leadingIcon = DkIcons.star,
-                onClick = {},
-            )
-            DkDivider()
-            DkRow(
-                title = "Plain row",
-                summary = "No chevron when nothing happens",
-                leadingIcon = DkIcons.person,
-            )
-        }
-    }
-
-    DkSection(title = "EMPTY STATE") {
-        DkCard {
-            DkEmptyState(
-                title = "Nothing here yet",
-                description = "Lists should explain the empty case instead of showing blank space.",
-                icon = DkIcons.star,
-            )
-        }
+    DkSection(title = stringResource(R.string.catalog_code)) {
+        DkCodeBlock(
+            code = entry.snippet,
+            codeLabel = stringResource(R.string.catalog_kotlin),
+            copyLabel = stringResource(R.string.catalog_copy),
+        )
     }
 }

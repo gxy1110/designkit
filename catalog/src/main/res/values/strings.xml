@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="catalog_search_placeholder">Search components</string>
+    <string name="catalog_clear_search">Clear search</string>
+    <string name="catalog_all_components">ALL COMPONENTS</string>
+    <string name="catalog_no_match">No component matches</string>
+    <string name="catalog_no_match_desc">Try a name such as Button, Row or Dialog.</string>
+    <string name="catalog_code">CODE</string>
+    <string name="catalog_kotlin">KOTLIN</string>
+    <string name="catalog_copy">Copy</string>
+    <string name="catalog_dk_tag">Dk*</string>
+
+    <string name="section_foundation">Foundation</string>
+    <string name="section_controls">Controls</string>
+    <string name="section_inputs">Inputs</string>
+    <string name="section_feedback">Feedback</string>
+    <string name="section_lists">Lists</string>
+    <string name="section_navigation">Navigation</string>
+
+    <string name="showcase_buttons_title">BUTTONS</string>
+    <string name="showcase_buttons_desc">Three emphasis levels, identical shape and motion.</string>
+    <string name="showcase_primary">Primary action</string>
+    <string name="showcase_tonal">Tonal action</string>
+    <string name="showcase_text">Text action</string>
+    <string name="showcase_controls_title">CONTROLS</string>
+    <string name="showcase_notifications_title">Notifications</string>
+    <string name="showcase_notifications_summary">Show a badge on the home screen</string>
+    <string name="showcase_analytics_title">Usage analytics</string>
+    <string name="showcase_analytics_summary">Off by default, always opt-in</string>
+    <string name="showcase_status_title">STATUS</string>    <string name="showcase_status_desc">Tags use a 14% tint of the tone colour, so they follow the palette instead of hard-coded green/red.</string>
+    <string name="showcase_active">Active</string>
+    <string name="showcase_synced">Synced</string>
+    <string name="showcase_error">Error</string>
+    <string name="showcase_rows_title">ROWS</string>
+    <string name="showcase_arrow_title">Arrow row</string>
+    <string name="showcase_arrow_summary">Navigation affordance</string>
+    <string name="showcase_plain_title">Plain row</string>
+    <string name="showcase_plain_summary">No chevron when nothing happens</string>
+    <string name="showcase_empty_section">EMPTY STATE</string>
+    <string name="showcase_empty_title">Nothing here yet</string>
+    <string name="showcase_empty_desc">Lists should explain the empty case instead of showing blank space.</string>
+    <string name="showcase_inputs_title">INPUTS</string>
+    <string name="showcase_input_placeholder">Type something</string>
+    <string name="showcase_open_dialog">Open dialog</string>
+    <string name="showcase_dialog_title">DesignKit dialog</string>
+    <string name="showcase_dialog_message">This dialog is drawn by DesignKit in both design languages, with the same radius, padding and button order.</string>
+    <string name="showcase_dialog_confirm">OK</string>
+    <string name="showcase_dialog_dismiss">Cancel</string>
+
+    <string name="entry_desc_screen">Page shell with collapsing title, insets, scrolling and an optional bottom bar.</string>
+    <string name="entry_desc_card">The standard 24dp surface; optionally clickable, with a custom container colour.</string>
+    <string name="entry_desc_section">Accent section label with 24dp top spacing; groups one or more cards.</string>
+    <string name="entry_desc_button">Primary, tonal and text emphasis with identical shape and motion.</string>
+    <string name="entry_desc_switch">Binary control mapped to Material Switch and Miuix Switch.</string>
+    <string name="entry_desc_segmented">Pill selector for two to four options; used for style and palette pickers.</string>
+    <string name="entry_desc_swatches">Horizontal seed-colour picker with a selected ring.</string>
+    <string name="entry_desc_text_field">Single-line input; Material outlined field and a matching Miuix capsule.</string>
+    <string name="entry_desc_search_bar">Search field with a magnifier and a clear action.</string>
+    <string name="entry_desc_dialog">Confirmation dialog drawn by DesignKit on both design languages.</string>
+    <string name="entry_desc_status_tag">Capsule state label tinted from the current palette.</string>
+    <string name="entry_desc_empty_state">Explains an empty list instead of leaving blank space.</string>
+    <string name="entry_desc_code_block">Monospace, horizontally scrollable snippet with a copy action.</string>
+    <string name="entry_desc_row">List/settings row with leading icon, summary, trailing slot and chevron.</string>
+    <string name="entry_desc_switch_row">Settings row whose whole surface toggles the trailing switch.</string>
+    <string name="entry_desc_arrow_row">Navigation row with a chevron; the default when onClick is set.</string>
+    <string name="entry_desc_bottom_bar">Floating capsule; Miuix renders liquid glass, Material a sliding pill. Auto-hides on scroll.</string>
+</resources>

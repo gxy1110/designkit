@@ -2,20 +2,25 @@
 
 一个**双风格**的 Android UI 模板：同一份页面代码，可以在 **Material 3 Expressive** 和 **Miuix** 两种设计语言之间运行时切换。
 
-它从 [SukiSU Nova](https://github.com/SukiSU-Nova/SukiSU-Nova) 的 manager UI 层剥离而来：保留主题引擎、组件形态、页面骨架与排版规则，删除全部 root / 内核 / 模块 / KPM / 主题商店 / AI 业务。
+它从 [SukiSU Nova](https://github.com/SukiSU-Nova/SukiSU-Nova) 的 manager UI 层剥离而来：保留主题引擎、组件形态、页面骨架、折叠顶栏与浮动底栏，删除全部 root / 内核 / 模块 / KPM / 主题商店 / AI 业务。
 
 | Miuix | Material 3 |
 |---|---|
 | ![Miuix home](screenshots/home_miuix.png) | ![Material home](screenshots/home_material.png) |
-| ![Miuix catalog](screenshots/catalog_miuix2.png) | ![Material catalog](screenshots/catalog_material.png) |
-| ![Miuix settings](screenshots/settings_miuix.png) | ![Miuix dark](screenshots/settings_dark.png) |
+| ![Miuix catalog](screenshots/v2_catalog_zh.png) | ![Material catalog](screenshots/v2_catalog_material_zh.png) |
+| ![Detail](screenshots/v2_detail.png) | ![Dialog](screenshots/v2_dialog_zh.png) |
+| ![Chinese home](screenshots/v2_home_zh_top.png) | ![Dark](screenshots/settings_dark.png) |
 
-## 当前状态（v0.1）
+## 当前状态（v0.2）
 
-- **主题引擎**：7 种色彩模式 × 10 种调色板风格 × 3 代 ColorSpec；Material 与 Miuix 共用同一颗种子色。
-- **组件库**：`DkScreen`、`DkCard`、`DkSection`、`DkRow`、`DkSwitchRow`、`DkArrowRow`、`DkButton`、`DkSwitch`、`DkStatusTag`、`DkSegmented`、`DkColorSwatches`、`DkBottomBar`、`DkText`、`DkIcon`、`DkDivider`、`DkEmptyState`。
-- **示例页面**：Home / Catalog / Settings / About，四页共享一份源码。
-- **已验证**：JDK 21 + Android SDK 37.2 + build-tools 37.0.0 下 `assembleDebug` 通过；模拟器上两种风格、明暗色、种子色切换均正常。
+- **主题引擎**：7 种色彩模式 × 10 种调色板风格 × 3 代 ColorSpec；Material 与 Miuix 共用同一颗种子色（`:core`）。
+- **组件库**（`:components`）：`DkScreen`、`DkCard`、`DkSection`、`DkRow`、`DkSwitchRow`、`DkArrowRow`、`DkButton`、`DkSwitch`、`DkStatusTag`、`DkSegmented`、`DkColorSwatches`、`DkBottomBar`、`DkText`、`DkIcon`、`DkIconButton`、`DkDivider`、`DkEmptyState`、`DkTextField`、`DkSearchBar`、`DkDialog`、`DkCodeBlock`。
+- **折叠大标题顶栏**：随滚动连续缩放的标题、副标题渐隐、返回箭头；两套风格共用同一实现。
+- **浮动底栏**：Miuix 使用 `GlassNavigationBar`（液态玻璃 + 滑动指示器）；Material 使用自绘胶囊 + 滑动指示器。向下滚动自动隐藏，向上滚动或回到顶部恢复。
+- **返回栈**（`:app` 的 `DkNavigator`）：Tab 作为栈根，二级页面 `push`；系统返回键与顶栏返回箭头都 `pop`，不会直接退到桌面；底栏只在栈根显示。
+- **中文/英文**：`values` + `values-zh-rCN`，设置页可即时切换（Activity 重建，保留主题状态）；语言切换后布局已验证。
+- **搜索与代码片段**（`:catalog`）：搜索过滤、组件详情、可复制的 Kotlin 片段。
+- **四模块**：`:core` / `:components` / `:catalog` / `:app`，依赖方向单向。
 
 ## 工具链
 
@@ -42,31 +47,38 @@ set JAVA_HOME=C:\Program Files\Java\jdk-21.0.12.1
 gradlew.bat :app:assembleDebug
 ```
 
-APK 输出：`app/build/outputs/apk/debug/app-debug.apk`。
+APK：`app/build/outputs/apk/debug/app-debug.apk`。
 
 ## 架构
 
 ```
 designkit/
 ├── core/          :core        主题引擎：DkTheme、7 色彩模式、10 调色板、Material/Miuix 双主题
-├── components/    :components  组件库：Dk* 组件、设计令牌、统一色板
-├── catalog/       :catalog     组件画廊（独立 module，可只在 debug 构建中打入）
-└── app/           :app         MainActivity + Home / Settings / About 示例页
+├── components/    :components  组件库 + 设计令牌 + 统一色板 + 折叠顶栏/浮动底栏
+├── catalog/       :catalog     可搜索组件画廊、组件详情、代码片段
+└── app/           :app         MainActivity + DkNavigator + Home / Settings / About
 ```
-
-源码位置：
 
 ```
 core/src/main/java/dev/daji/designkit/core/theme/DkTheme.kt
 components/src/main/java/dev/daji/designkit/ui/
 ├── DkTokens.kt       # DkSpacing / DkRadius / DkSize / DkMotion
 ├── DkPalette.kt      # dkColors()：两种主题的统一色板
-├── DkText.kt         # DkText / DkIcon / DkDivider / DkIcons
+├── DkText.kt         # DkText / DkIcon / DkIconButton / DkDivider / DkIcons
 ├── DkComponents.kt   # DkCard / DkSection / DkButton / DkSwitch / DkStatusTag / DkSegmented ...
 ├── DkRows.kt         # DkRow / DkSwitchRow / DkArrowRow
-└── DkShell.kt        # DkScreen / DkBottomBar
-catalog/src/main/java/dev/daji/designkit/catalog/CatalogScreen.kt
-app/src/main/java/dev/daji/designkit/{MainActivity.kt, screens/Screens.kt}
+├── DkInputs.kt       # DkTextField / DkSearchBar / DkDialog / DkCodeBlock
+└── DkShell.kt        # DkScreen（折叠顶栏）/ DkBottomBar（玻璃/滑动/自动隐藏）
+catalog/src/main/java/dev/daji/designkit/catalog/
+├── CatalogScreen.kt  # 搜索、展示区、详情
+├── DkCatalog.kt      # 组件元数据与代码片段
+└── Showcase.kt       # 可视化展示区
+app/src/main/java/dev/daji/designkit/
+├── MainActivity.kt
+├── navigation/DkNavigator.kt
+└── screens/Screens.kt
+app/src/main/res/values/strings.xml          # English
+app/src/main/res/values-zh-rCN/strings.xml   # 中文
 ```
 
 依赖方向：`:app` → `:catalog` / `:components` / `:core`；`:catalog` → `:components` → `:core`。
@@ -74,15 +86,17 @@ app/src/main/java/dev/daji/designkit/{MainActivity.kt, screens/Screens.kt}
 ## 设计规则（硬约束）
 
 1. **页面只写一次。** 屏幕里只允许出现 `Dk*` 组件；不要直接 `import androidx.compose.material3.*` 或 `top.yukonga.miuix.*` 来画 UI。
-2. **颜色只从 `dkColors()` 取。** 不允许 `Color(0xFF...)` 硬编码（种子色选择器除外）。语义角色用 `primary` / `onPrimaryContainer` / `error` 等。
-3. **间距只用 `DkSpacing`。** 页面左右边距 24dp；卡片圆角 24dp；触控目标 ≥48dp。
-4. **文本只用 `DkText`。** 标题/正文/说明/标签/脚注共 6 个角色，两种风格的字号与字重由它统一映射。
-5. **主题状态由宿主持有。** `DkThemeConfig` 是纯数据，模板不写 SharedPreferences；宿主想怎么持久化就怎么持久化。
-6. **扩展组件必须双实现。** 新增 `DkXxx` 时在内部 `when (LocalDkUiMode.current)` 同时给出 Material 与 Miuix 两条渲染路径，否则切换风格会破相。
+2. **颜色只从 `dkColors()` 取。** 不允许 `Color(0xFF...)` 硬编码（种子色选择器除外）。
+3. **间距只用 `DkSpacing`。** 页面左右 24dp；卡片圆角 24dp；触控目标 ≥48dp。
+4. **文本只用 `DkText`。** 六个角色：Headline / Title / Subtitle / Body / Label / Caption。
+5. **二级页面必须入栈。** 使用 `navigator.push(...)` + `DkScreen(onBack = ...)`，系统返回键交给 `BackHandler`；不要用 `finish()` 直接退到桌面。
+6. **底栏只在栈根。** `navigator.canGoBack` 为 true 时隐藏底栏，让二级页面专注于内容与返回。
+7. **文案走资源。** 所有用户可见文本放 `strings.xml`，并同步 `values-zh-rCN`；组件自身的标签通过参数传入，不写死语言。
+8. **扩展组件必须双实现。** 新增 `DkXxx` 时在内部 `when (LocalDkUiMode.current)` 同时给出 Material 与 Miuix 路径。
+9. **一屏一个主 CTA。** 行文本最多两行；空态必须解释原因。
+10. **边到边。** 不要自己加 `systemBarsPadding()`；`DkScreen` 已处理状态栏与导航栏。
 
 ## 在新项目里使用
-
-最小接入：
 
 ```kotlin
 setContent {
@@ -94,26 +108,54 @@ setContent {
             paletteStyle = DkPaletteStyle.TonalSpot,
         ),
     ) {
-        DkScreen(title = "Home", subtitle = "One source, two styles") {
-            DkCard { DkText("Hello DesignKit") }
+        DkScreen(
+            title = "Settings",
+            subtitle = "Theme and navigation",
+            onBack = { navigator.pop() },
+            bottomBar = { DkBottomBar(items, selected, onSelect) },
+        ) {
+            DkSection("APPEARANCE") {
+                DkCard { DkSwitchRow("Dark mode", dark, onDarkChange) }
+            }
         }
     }
 }
 ```
 
-依赖：`androidx.compose.material3`、`material-icons-core`、`com.materialkolor:material-color-utilities:6.1.0`，以及 Miuix 的 6 个 module。完整清单见 `app/build.gradle.kts` 与 `gradle/libs.versions.toml`。
+导航最小实现：
+
+```kotlin
+sealed interface Route { data object Home : Route; data class Detail(val id: String) : Route }
+
+class Navigator(initial: Route) {
+    val stack = mutableStateListOf(initial)
+    val current get() = stack.last()
+    val canGoBack get() = stack.size > 1
+    fun push(route: Route) = stack.add(route)
+    fun pop() = if (canGoBack) stack.removeAt(stack.lastIndex) else false
+}
+```
+
+## 中文支持
+
+- 资源目录：`app/src/main/res/values-zh-rCN/strings.xml`，`catalog/src/main/res/values-zh-rCN/strings.xml`。
+- 切换入口在设置页 `Language`；选择后写入 `SharedPreferences` 并 `recreate()`，`attachBaseContext` 应用 locale。
+- 新增页面时：先加 English 字符串，再加中文；中文文案通常比英文短，但仍需验证长英文在窄屏下的截断。
+- 已用截图验证：中文主页、中文组件库、中文设置、中文对话框。
 
 ## 许可证与资产
 
 - 代码：**GPL-3.0-or-later**，继承自 SukiSU Nova。把 DesignKit 嵌进应用意味着该应用也要满足 GPL。
-- SukiSU 的角色插画/图标有单独授权，**不在**本模板内，不能随模板再分发。
+- SukiSU 的角色插画/图标有单独授权，**不在**本模板内。
 - Material 3 Expressive 归 Google；Miuix 归其作者；`material-color-utilities` 归 MaterialKolor。
 
 ## 路线图
 
+- [x] 大标题折叠顶栏
+- [x] 液态玻璃底栏 + 滑动指示器 + 滚动自动隐藏
+- [x] 搜索栏、`DkTextField`、`DkDialog`、`DkCodeBlock`
+- [x] 真实返回栈与返回键处理
+- [x] 中文/英文资源与语言切换
 - [x] `:core` / `:components` / `:catalog` / `:app` 模块拆分
-- [ ] 大标题折叠顶栏（Material `LargeFlexibleTopAppBar` / Miuix `GlassTopAppBar`）
-- [ ] 液态玻璃底栏与背景模糊
-- [ ] 分组设置列表（复刻 `SegmentedList`）
-- [ ] 搜索栏、对话框、底部弹层
-- [ ] 组件画廊支持搜索与代码片段
+- [ ] 真机验证（玻璃与动态取色在模拟器上不完整）
+- [ ] 更多组件：下拉、弹层、Tab、滑块
