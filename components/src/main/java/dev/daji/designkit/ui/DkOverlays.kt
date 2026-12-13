@@ -1,0 +1,220 @@
+package dev.daji.designkit.ui
+
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+
+/**
+ * Inline select. Tapping the field expands the options inside the layout instead of using a
+ * platform popup, so Material and Miuix get the exact same shape, spacing and dismissal rules.
+ */
+@Composable
+fun DkDropdown(
+    label: String,
+    selected: String,
+    options: List<String>,
+    onSelect: (String) -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+) {
+    var expanded by remember { mutableStateOf(false) }
+    val colors = dkColors()
+
+    Column(modifier = modifier.fillMaxWidth()) {
+        DkCard(
+            modifier = Modifier.fillMaxWidth(),
+            onClick = if (enabled) ({ expanded = !expanded }) else null,
+            contentPadding = PaddingValues(DkSpacing.lg),
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(modifier = Modifier.weight(1f)) {
+                    DkText(
+                        text = label,
+                        style = DkTextStyle.Caption,
+                        color = colors.onSurfaceVariant,
+                    )
+                    Spacer(modifier = Modifier.height(DkSpacing.xxs))
+                    DkText(
+                        text = selected,
+                        style = DkTextStyle.Body,
+                        color = if (enabled) colors.onSurface else colors.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                DkIcon(
+                    imageVector = if (expanded) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown,
+                    tint = colors.onSurfaceVariant,
+                )
+            }
+        }
+
+        AnimatedVisibility(
+            visible = expanded,
+            enter = expandVertically() + fadeIn(),
+            exit = shrinkVertically() + fadeOut(),
+        ) {
+            DkCard(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = DkSpacing.sm),
+                contentPadding = PaddingValues(0.dp),
+            ) {
+                options.forEachIndexed { index, option ->
+                    DkRow(
+                        title = option,
+                        trailing = if (option == selected) {
+                            { DkIcon(imageVector = DkIcons.check, tint = colors.primary) }
+                        } else {
+                            null
+                        },
+                        onClick = {
+                            onSelect(option)
+                            expanded = false
+                        },
+                        showArrow = false,
+                    )
+                    if (index != options.lastIndex) DkDivider()
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Bottom sheet drawn by DesignKit. It uses a full-screen `Dialog` with a scrim and a
+ * top-rounded card, so it behaves the same regardless of the Material/Miuix theme in scope.
+ */
+@Composable
+fun DkBottomSheet(
+    visible: Boolean,
+    onDismiss: () -> Unit,
+    title: String,
+    modifier: Modifier = Modifier,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    if (!visible) return
+
+    val colors = dkColors()
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(
+            usePlatformDefaultWidth = false,
+            decorFitsSystemWindows = false,
+        ),
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(Color.Black.copy(alpha = 0.45f))
+                .clickable(onClick = onDismiss),
+        ) {
+            Column(
+                modifier = modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(topStart = DkRadius.xl, topEnd = DkRadius.xl))
+                    .background(colors.surfaceContainerHigh)
+                    .clickable(onClick = {})
+                    .navigationBarsPadding()
+                    .padding(horizontal = DkSpacing.page, vertical = DkSpacing.xl),
+            ) {
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.CenterHorizontally)
+                        .width(40.dp)
+                        .height(4.dp)
+                        .clip(CircleShape)
+                        .background(colors.outline.copy(alpha = 0.4f)),
+                )
+                Spacer(modifier = Modifier.height(DkSpacing.lg))
+                DkText(text = title, style = DkTextStyle.Subtitle)
+                Spacer(modifier = Modifier.height(DkSpacing.md))
+                content()
+            }
+        }
+    }
+}
+
+/** Text tabs with an animated underline. One implementation for both design languages. */
+@Composable
+fun DkTabRow(
+    tabs: List<String>,
+    selectedIndex: Int,
+    onSelect: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val colors = dkColors()
+
+    Column(modifier = modifier.fillMaxWidth()) {
+        Row(modifier = Modifier.fillMaxWidth()) {
+            tabs.forEachIndexed { index, tab ->
+                val selected = index == selectedIndex
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .clickable { onSelect(index) }
+                        .padding(vertical = DkSpacing.md),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    DkText(
+                        text = tab,
+                        style = DkTextStyle.Label,
+                        color = if (selected) colors.primary else colors.onSurfaceVariant,
+                        maxLines = 1,
+                    )
+                    Spacer(modifier = Modifier.height(6.dp))
+                    val indicatorWidth by animateDpAsState(
+                        targetValue = if (selected) 28.dp else 0.dp,
+                        animationSpec = spring(),
+                        label = "dk-tab-indicator",
+                    )
+                    Box(
+                        modifier = Modifier
+                            .width(indicatorWidth)
+                            .height(3.dp)
+                            .clip(CircleShape)
+                            .background(colors.primary),
+                    )
+                }
+            }
+        }
+        DkDivider()
+    }
+}

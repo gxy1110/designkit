@@ -48,6 +48,23 @@
     <string name="showcase_dialog_confirm">确定</string>
     <string name="showcase_dialog_dismiss">取消</string>
 
+    <string name="showcase_tabs_title">标签页</string>
+    <string name="showcase_tab_overview">概览</string>
+    <string name="showcase_tab_details">详情</string>
+    <string name="showcase_tab_activity">动态</string>
+    <string name="showcase_tab_body">标签页在原地切换内容，下划线会以弹簧动画跟随选中项。</string>
+    <string name="showcase_select_title">下拉选择</string>
+    <string name="showcase_select_label">调色板风格</string>
+    <string name="showcase_sheet_title">底部弹层</string>
+    <string name="showcase_open_sheet">打开底部弹层</string>
+    <string name="showcase_sheet_heading">底部弹层</string>
+    <string name="showcase_sheet_body">弹层沿用卡片的表面、圆角与内边距，并自动避让系统导航栏。</string>
+    <string name="showcase_sheet_close">关闭</string>
+
+    <string name="entry_desc_dropdown">内联下拉：选项在布局内展开，两种设计语言共用同一形状与收起规则。</string>
+    <string name="entry_desc_bottom_sheet">带遮罩与顶部圆角的底部弹层，由 DesignKit 在两种主题下绘制。</string>
+    <string name="entry_desc_tab_row">带弹簧下划线的文字标签页，用于原地切换内容。</string>
+
     <string name="entry_desc_screen">页面外壳：可折叠标题、系统栏内边距、滚动容器与可选底栏。</string>
     <string name="entry_desc_card">标准 24dp 圆角表面，可点击，也可自定义容器色。</string>
     <string name="entry_desc_section">带主色标签与 24dp 上边距的分节容器，用来分组卡片。</string>

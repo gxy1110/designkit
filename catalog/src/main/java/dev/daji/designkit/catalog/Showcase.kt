@@ -15,11 +15,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import dev.daji.designkit.ui.DkBottomSheet
 import dev.daji.designkit.ui.DkButton
 import dev.daji.designkit.ui.DkButtonVariant
 import dev.daji.designkit.ui.DkCard
 import dev.daji.designkit.ui.DkDialog
 import dev.daji.designkit.ui.DkDivider
+import dev.daji.designkit.ui.DkDropdown
 import dev.daji.designkit.ui.DkEmptyState
 import dev.daji.designkit.ui.DkIcons
 import dev.daji.designkit.ui.DkRow
@@ -27,6 +29,7 @@ import dev.daji.designkit.ui.DkSection
 import dev.daji.designkit.ui.DkSpacing
 import dev.daji.designkit.ui.DkStatusTag
 import dev.daji.designkit.ui.DkSwitchRow
+import dev.daji.designkit.ui.DkTabRow
 import dev.daji.designkit.ui.DkText
 import dev.daji.designkit.ui.DkTextField
 import dev.daji.designkit.ui.DkTextStyle
@@ -37,6 +40,9 @@ internal fun ShowcaseSections() {
     ShowcaseButtons()
     ShowcaseControls()
     ShowcaseInputs()
+    ShowcaseTabs()
+    ShowcaseSelect()
+    ShowcaseSheet()
     ShowcaseStatus()
     ShowcaseRows()
 }
@@ -129,6 +135,74 @@ internal fun ShowcaseInputs() {
         onConfirm = { showDialog = false },
         onDismiss = { showDialog = false },
     )
+}
+
+@Composable
+internal fun ShowcaseTabs() {
+    var tab by remember { mutableStateOf(0) }
+    val tabs = listOf(
+        stringResource(R.string.showcase_tab_overview),
+        stringResource(R.string.showcase_tab_details),
+        stringResource(R.string.showcase_tab_activity),
+    )
+
+    DkSection(title = stringResource(R.string.showcase_tabs_title)) {
+        DkCard {
+            DkTabRow(tabs = tabs, selectedIndex = tab, onSelect = { tab = it })
+            Spacer(modifier = Modifier.height(DkSpacing.sm))
+            DkText(
+                text = stringResource(R.string.showcase_tab_body),
+                style = DkTextStyle.Caption,
+                color = dkColors().onSurfaceVariant,
+            )
+        }
+    }
+}
+
+@Composable
+internal fun ShowcaseSelect() {
+    var style by remember { mutableStateOf("TonalSpot") }
+
+    DkSection(title = stringResource(R.string.showcase_select_title)) {
+        DkDropdown(
+            label = stringResource(R.string.showcase_select_label),
+            selected = style,
+            options = listOf("TonalSpot", "Vibrant", "Expressive", "Rainbow"),
+            onSelect = { style = it },
+        )
+    }
+}
+
+@Composable
+internal fun ShowcaseSheet() {
+    var showSheet by remember { mutableStateOf(false) }
+
+    DkSection(title = stringResource(R.string.showcase_sheet_title)) {
+        DkCard {
+            DkButton(
+                text = stringResource(R.string.showcase_open_sheet),
+                onClick = { showSheet = true },
+            )
+        }
+    }
+
+    DkBottomSheet(
+        visible = showSheet,
+        onDismiss = { showSheet = false },
+        title = stringResource(R.string.showcase_sheet_heading),
+    ) {
+        DkText(
+            text = stringResource(R.string.showcase_sheet_body),
+            style = DkTextStyle.Caption,
+            color = dkColors().onSurfaceVariant,
+        )
+        Spacer(modifier = Modifier.height(DkSpacing.lg))
+        DkButton(
+            text = stringResource(R.string.showcase_sheet_close),
+            onClick = { showSheet = false },
+            modifier = Modifier.fillMaxWidth(),
+        )
+    }
 }
 
 @Composable

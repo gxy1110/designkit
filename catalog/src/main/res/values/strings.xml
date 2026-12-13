@@ -47,6 +47,23 @@
     <string name="showcase_dialog_confirm">OK</string>
     <string name="showcase_dialog_dismiss">Cancel</string>
 
+    <string name="showcase_tabs_title">TABS</string>
+    <string name="showcase_tab_overview">Overview</string>
+    <string name="showcase_tab_details">Details</string>
+    <string name="showcase_tab_activity">Activity</string>
+    <string name="showcase_tab_body">Tabs switch content in place; the underline follows the selection with a spring.</string>
+    <string name="showcase_select_title">SELECT</string>
+    <string name="showcase_select_label">Palette style</string>
+    <string name="showcase_sheet_title">SHEET</string>
+    <string name="showcase_open_sheet">Open bottom sheet</string>
+    <string name="showcase_sheet_heading">Bottom sheet</string>
+    <string name="showcase_sheet_body">Sheets inherit the same surface, radius and padding as cards, and respect the navigation bar inset.</string>
+    <string name="showcase_sheet_close">Close</string>
+
+    <string name="entry_desc_dropdown">Inline select: the options expand inside the layout, so both design languages share the same shape and dismissal.</string>
+    <string name="entry_desc_bottom_sheet">Bottom sheet with scrim and top-rounded surface, drawn by DesignKit for both themes.</string>
+    <string name="entry_desc_tab_row">Text tabs with an animated underline; use it to switch content in place.</string>
+
     <string name="entry_desc_screen">Page shell with collapsing title, insets, scrolling and an optional bottom bar.</string>
     <string name="entry_desc_card">The standard 24dp surface; optionally clickable, with a custom container colour.</string>
     <string name="entry_desc_section">Accent section label with 24dp top spacing; groups one or more cards.</string>

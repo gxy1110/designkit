@@ -144,6 +144,20 @@ val DkCatalog: List<DkCatalogEntry> = listOf(
         """.trimIndent(),
     ),
     DkCatalogEntry(
+        id = "dropdown",
+        name = "DkDropdown",
+        section = DkCatalogSection.Inputs,
+        descriptionRes = R.string.entry_desc_dropdown,
+        snippet = """
+            DkDropdown(
+                label = "Palette style",
+                selected = style,
+                options = listOf("TonalSpot", "Vibrant", "Expressive"),
+                onSelect = { style = it },
+            )
+        """.trimIndent(),
+    ),
+    DkCatalogEntry(
         id = "dialog",
         name = "DkDialog",
         section = DkCatalogSection.Feedback,
@@ -157,6 +171,35 @@ val DkCatalog: List<DkCatalogEntry> = listOf(
                 dismissLabel = "Cancel",
                 onConfirm = { },
                 onDismiss = { showDialog = false },
+            )
+        """.trimIndent(),
+    ),
+    DkCatalogEntry(
+        id = "bottom-sheet",
+        name = "DkBottomSheet",
+        section = DkCatalogSection.Feedback,
+        descriptionRes = R.string.entry_desc_bottom_sheet,
+        snippet = """
+            DkBottomSheet(
+                visible = showSheet,
+                onDismiss = { showSheet = false },
+                title = "Filters",
+            ) {
+                DkText("Sheet content")
+                DkButton("Apply", onClick = { showSheet = false })
+            }
+        """.trimIndent(),
+    ),
+    DkCatalogEntry(
+        id = "tab-row",
+        name = "DkTabRow",
+        section = DkCatalogSection.Navigation,
+        descriptionRes = R.string.entry_desc_tab_row,
+        snippet = """
+            DkTabRow(
+                tabs = listOf("Overview", "Details", "Activity"),
+                selectedIndex = tab,
+                onSelect = { tab = it },
             )
         """.trimIndent(),
     ),

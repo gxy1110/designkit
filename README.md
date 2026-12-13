@@ -11,14 +11,14 @@
 | ![Detail](screenshots/v2_detail.png) | ![Dialog](screenshots/v2_dialog_zh.png) |
 | ![Chinese home](screenshots/v2_home_zh_top.png) | ![Dark](screenshots/settings_dark.png) |
 
-## 当前状态（v0.2）
+## 当前状态（v0.3）
 
 - **主题引擎**：7 种色彩模式 × 10 种调色板风格 × 3 代 ColorSpec；Material 与 Miuix 共用同一颗种子色（`:core`）。
-- **组件库**（`:components`）：`DkScreen`、`DkCard`、`DkSection`、`DkRow`、`DkSwitchRow`、`DkArrowRow`、`DkButton`、`DkSwitch`、`DkStatusTag`、`DkSegmented`、`DkColorSwatches`、`DkBottomBar`、`DkText`、`DkIcon`、`DkIconButton`、`DkDivider`、`DkEmptyState`、`DkTextField`、`DkSearchBar`、`DkDialog`、`DkCodeBlock`。
+- **组件库**（`:components`）：`DkScreen`、`DkCard`、`DkSection`、`DkRow`、`DkSwitchRow`、`DkArrowRow`、`DkButton`、`DkSwitch`、`DkStatusTag`、`DkSegmented`、`DkColorSwatches`、`DkBottomBar`、`DkText`、`DkIcon`、`DkIconButton`、`DkDivider`、`DkEmptyState`、`DkTextField`、`DkSearchBar`、`DkDialog`、`DkCodeBlock`、`DkDropdown`、`DkBottomSheet`、`DkTabRow`。
 - **折叠大标题顶栏**：随滚动连续缩放的标题、副标题渐隐、返回箭头；两套风格共用同一实现。
 - **浮动底栏**：Miuix 使用 `GlassNavigationBar`（液态玻璃 + 滑动指示器）；Material 使用自绘胶囊 + 滑动指示器。向下滚动自动隐藏，向上滚动或回到顶部恢复。
-- **返回栈**（`:app` 的 `DkNavigator`）：Tab 作为栈根，二级页面 `push`；系统返回键与顶栏返回箭头都 `pop`，不会直接退到桌面；底栏只在栈根显示。
-- **中文/英文**：`values` + `values-zh-rCN`，设置页可即时切换（Activity 重建，保留主题状态）；语言切换后布局已验证。
+- **返回栈**（`:app` 的 `DkNavigator`）：Tab 作为栈根，二级页面 `push`；系统返回键与顶栏返回箭头都 `pop`，不会直接退到桌面；底栏只在栈根显示。导航栈用 `rememberSaveable` 保存，Activity 重建后保留当前页面。
+- **中文/英文**：`values` + `values-zh-rCN`，设置页可即时切换（Activity 重建，保留导航栈与主题状态）；语言切换后布局已验证。
 - **搜索与代码片段**（`:catalog`）：搜索过滤、组件详情、可复制的 Kotlin 片段。
 - **四模块**：`:core` / `:components` / `:catalog` / `:app`，依赖方向单向。
 
@@ -68,6 +68,7 @@ components/src/main/java/dev/daji/designkit/ui/
 ├── DkComponents.kt   # DkCard / DkSection / DkButton / DkSwitch / DkStatusTag / DkSegmented ...
 ├── DkRows.kt         # DkRow / DkSwitchRow / DkArrowRow
 ├── DkInputs.kt       # DkTextField / DkSearchBar / DkDialog / DkCodeBlock
+├── DkOverlays.kt     # DkDropdown / DkBottomSheet / DkTabRow
 └── DkShell.kt        # DkScreen（折叠顶栏）/ DkBottomBar（玻璃/滑动/自动隐藏）
 catalog/src/main/java/dev/daji/designkit/catalog/
 ├── CatalogScreen.kt  # 搜索、展示区、详情
@@ -155,7 +156,9 @@ class Navigator(initial: Route) {
 - [x] 液态玻璃底栏 + 滑动指示器 + 滚动自动隐藏
 - [x] 搜索栏、`DkTextField`、`DkDialog`、`DkCodeBlock`
 - [x] 真实返回栈与返回键处理
+- [x] 语言切换保留当前路由
 - [x] 中文/英文资源与语言切换
 - [x] `:core` / `:components` / `:catalog` / `:app` 模块拆分
+- [x] 下拉、底部弹层、标签页
 - [ ] 真机验证（玻璃与动态取色在模拟器上不完整）
-- [ ] 更多组件：下拉、弹层、Tab、滑块
+- [ ] 更多组件：滑块、可搜索下拉
