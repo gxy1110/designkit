@@ -6,6 +6,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -16,11 +18,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import dev.daji.designkit.ui.DkCard
+import dev.daji.designkit.ui.DkChromeState
 import dev.daji.designkit.ui.DkCodeBlock
 import dev.daji.designkit.ui.DkDivider
 import dev.daji.designkit.ui.DkEmptyState
 import dev.daji.designkit.ui.DkIcons
 import dev.daji.designkit.ui.DkRow
+import dev.daji.designkit.ui.DkScreen
 import dev.daji.designkit.ui.DkSearchBar
 import dev.daji.designkit.ui.DkSection
 import dev.daji.designkit.ui.DkSpacing
@@ -28,6 +32,103 @@ import dev.daji.designkit.ui.DkStatusTag
 import dev.daji.designkit.ui.DkText
 import dev.daji.designkit.ui.DkTextStyle
 import dev.daji.designkit.ui.dkColors
+
+/**
+ * Lazy variant used by the pager: the catalog is the tallest page, so each showcase section and
+ * each component group becomes its own `LazyColumn` item. Without this the whole page was one item
+ * and every scroll frame had to lay out the entire column, which made scrolling feel glued.
+ */
+@Composable
+fun CatalogPagerScreen(
+    title: String,
+    subtitle: String,
+    listState: LazyListState,
+    chromeState: DkChromeState,
+    onOpenComponent: (String) -> Unit,
+) {
+    val colors = dkColors()
+    var query by rememberSaveable { mutableStateOf("") }
+
+    val sectionLabels = DkCatalogSection.entries
+        .map { it to stringResource(it.labelRes) }
+        .toMap()
+    val normalized = query.trim()
+    val filtered = remember(normalized, sectionLabels) {
+        if (normalized.isEmpty()) {
+            DkCatalog
+        } else {
+            DkCatalog.filter { entry ->
+                entry.name.contains(normalized, ignoreCase = true) ||
+                    sectionLabels[entry.section]?.contains(normalized, ignoreCase = true) == true
+            }
+        }
+    }
+
+    DkScreen(
+        title = title,
+        subtitle = subtitle,
+        listState = listState,
+        chromeState = chromeState,
+        contentBottomPadding = 120.dp,
+        lazyContent = {
+            item {
+                DkSearchBar(
+                    value = query,
+                    onValueChange = { query = it },
+                    modifier = Modifier.fillMaxWidth(),
+                    placeholder = stringResource(R.string.catalog_search_placeholder),
+                    clearContentDescription = stringResource(R.string.catalog_clear_search),
+                )
+            }
+
+            if (normalized.isEmpty()) {
+                showcaseSections.forEach { section ->
+                    item { section() }
+                }
+            }
+
+            item {
+                DkText(
+                    text = stringResource(R.string.catalog_all_components),
+                    modifier = Modifier.padding(top = DkSpacing.xxl, bottom = DkSpacing.sm),
+                    style = DkTextStyle.Label,
+                    color = colors.primary,
+                )
+            }
+
+            if (filtered.isEmpty()) {
+                item {
+                    DkCard {
+                        DkEmptyState(
+                            title = stringResource(R.string.catalog_no_match),
+                            description = stringResource(R.string.catalog_no_match_desc),
+                            icon = DkIcons.search,
+                        )
+                    }
+                }
+            } else {
+                filtered.groupBy { it.section }.forEach { (section, entries) ->
+                    item {
+                        DkCard(contentPadding = PaddingValues(0.dp)) {
+                            entries.forEachIndexed { index, entry ->
+                                DkRow(
+                                    title = entry.name,
+                                    summary = stringResource(entry.descriptionRes),
+                                    leadingIcon = DkIcons.catalog,
+                                    trailing = {
+                                        DkStatusTag(text = sectionLabels[section].orEmpty())
+                                    },
+                                    onClick = { onOpenComponent(entry.id) },
+                                )
+                                if (index != entries.lastIndex) DkDivider()
+                            }
+                        }
+                    }
+                }
+            }
+        },
+    )
+}
 
 /**
  * The searchable component directory.

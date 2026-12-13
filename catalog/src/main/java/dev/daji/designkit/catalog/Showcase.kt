@@ -38,18 +38,22 @@ import dev.daji.designkit.ui.DkTextStyle
 import dev.daji.designkit.ui.dkColors
 import kotlin.math.roundToInt
 
+internal val showcaseSections: List<@Composable () -> Unit> = listOf(
+    { ShowcaseButtons() },
+    { ShowcaseControls() },
+    { ShowcaseInputs() },
+    { ShowcaseTabs() },
+    { ShowcaseSelect() },
+    { ShowcaseSearchable() },
+    { ShowcaseSlider() },
+    { ShowcaseSheet() },
+    { ShowcaseStatus() },
+    { ShowcaseRows() },
+)
+
 @Composable
 internal fun ShowcaseSections() {
-    ShowcaseButtons()
-    ShowcaseControls()
-    ShowcaseInputs()
-    ShowcaseTabs()
-    ShowcaseSelect()
-    ShowcaseSearchable()
-    ShowcaseSlider()
-    ShowcaseSheet()
-    ShowcaseStatus()
-    ShowcaseRows()
+    showcaseSections.forEach { section -> section() }
 }
 
 @Composable

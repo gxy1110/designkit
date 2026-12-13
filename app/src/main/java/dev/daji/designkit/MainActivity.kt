@@ -31,6 +31,7 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import dev.daji.designkit.catalog.CatalogDetailContent
+import dev.daji.designkit.catalog.CatalogPagerScreen
 import dev.daji.designkit.catalog.CatalogScreen
 import dev.daji.designkit.catalog.dkCatalogEntry
 import dev.daji.designkit.core.theme.DkColorMode
@@ -155,7 +156,7 @@ private fun DesignKitApp(
     val scrollPositions = rememberSaveable(saver = DkScrollPositionsSaver) {
         DkScrollPositions()
     }
-    val backdrop = if (isRuntimeShaderSupported()) rememberLayerBackdrop() else null
+    val backdrop = if (glass && isRuntimeShaderSupported()) rememberLayerBackdrop() else null
 
     val config = DkThemeConfig(
         colorMode = if (dark) DkColorMode.DARK else DkColorMode.LIGHT,
@@ -204,10 +205,17 @@ private fun DesignKitApp(
                     .fillMaxSize()
                     .background(colors.background),
             ) {
+                val captureBackdrop = backdrop != null && chromeState.bottomBarVisible
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
-                        .then(if (backdrop != null) Modifier.layerBackdrop(backdrop) else Modifier),
+                        .then(
+                            if (captureBackdrop) {
+                                Modifier.layerBackdrop(backdrop!!)
+                            } else {
+                                Modifier
+                            },
+                        ),
                 ) {
                     if (navigator.canGoBack) {
                         SecondaryPage(
@@ -219,7 +227,7 @@ private fun DesignKitApp(
                         HorizontalPager(
                             state = pagerState,
                             modifier = Modifier.fillMaxSize(),
-                            beyondViewportPageCount = 3,
+                            beyondViewportPageCount = 1,
                         ) { page ->
                             TabPage(
                                 page = page,
@@ -302,6 +310,17 @@ private fun TabPage(
     }
     val listState = rememberRouteListState(routeKey(route), scrollPositions)
 
+    if (route == DkRoute.Catalog) {
+        CatalogPagerScreen(
+            title = title,
+            subtitle = subtitle,
+            listState = listState,
+            chromeState = chromeState,
+            onOpenComponent = onOpenComponent,
+        )
+        return
+    }
+
     DkScreen(
         title = title,
         subtitle = subtitle,
@@ -314,8 +333,6 @@ private fun TabPage(
                 onOpenCatalog = onOpenCatalog,
                 onOpenSettings = onOpenSettings,
             )
-
-            DkRoute.Catalog -> CatalogScreen(onOpenComponent = onOpenComponent)
 
             DkRoute.Settings -> SettingsScreen(
                 uiMode = uiMode,

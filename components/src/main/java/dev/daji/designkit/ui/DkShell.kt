@@ -36,6 +36,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
@@ -54,8 +55,11 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
@@ -74,6 +78,7 @@ import dev.daji.designkit.core.theme.DkUiMode
 import dev.daji.designkit.core.theme.LocalDkUiMode
 import dev.daji.designkit.ui.liquid.lens
 import dev.daji.designkit.ui.liquid.vibrancy
+import kotlinx.coroutines.flow.distinctUntilChanged
 import top.yukonga.miuix.kmp.blur.LayerBackdrop
 import top.yukonga.miuix.kmp.blur.blur
 import top.yukonga.miuix.kmp.blur.drawBackdrop
@@ -117,16 +122,11 @@ fun DkScreen(
     bottomBar: (@Composable () -> Unit)? = null,
     chromeState: DkChromeState? = null,
     contentBottomPadding: Dp? = null,
-    content: @Composable ColumnScope.() -> Unit,
+    lazyContent: (LazyListScope.() -> Unit)? = null,
+    content: @Composable ColumnScope.() -> Unit = {},
 ) {
     val colors = dkColors()
     val chrome = chromeState ?: remember { DkChromeState() }
-
-    val collapse by remember(listState) {
-        derivedStateOf {
-            (listState.firstVisibleItemScrollOffset / 240f).coerceIn(0f, 1f)
-        }
-    }
 
     LaunchedEffect(listState) {
         var lastAbsolute = 0
@@ -170,7 +170,7 @@ fun DkScreen(
                     subtitle = subtitle,
                     onBack = onBack,
                     backContentDescription = backContentDescription,
-                    collapse = collapse,
+                    listState = listState,
                 )
 
                 LazyColumn(
@@ -187,11 +187,15 @@ fun DkScreen(
                             ?: if (bottomBar != null) 120.dp else DkSpacing.xxl,
                     ),
                 ) {
-                    item {
-                        Column(
-                            modifier = Modifier.fillMaxWidth(),
-                            content = content,
-                        )
+                    if (lazyContent != null) {
+                        lazyContent()
+                    } else {
+                        item {
+                            Column(
+                                modifier = Modifier.fillMaxWidth(),
+                                content = content,
+                            )
+                        }
                     }
                 }
             }
@@ -215,26 +219,37 @@ private fun DkTopBar(
     subtitle: String?,
     onBack: (() -> Unit)?,
     backContentDescription: String,
-    collapse: Float,
+    listState: LazyListState,
 ) {
+    // Read scroll in the draw/layer phase only. If this value is read during composition, every
+    // scroll frame recomposes the header and the page slot, which is what made scrolling lag.
+    val collapse = remember(listState) {
+        derivedStateOf {
+            (listState.firstVisibleItemScrollOffset / 240f).coerceIn(0f, 1f)
+        }
+    }
+    var showSubtitle by remember(listState) { mutableStateOf(true) }
+    LaunchedEffect(listState) {
+        snapshotFlow { listState.firstVisibleItemScrollOffset >= 120 }
+            .distinctUntilChanged()
+            .collect { collapsed -> showSubtitle = !collapsed }
+    }
     val colors = dkColors()
-    val background by animateColorAsState(
-        targetValue = lerp(colors.background, colors.surfaceContainer, collapse),
-        label = "dk-top-bar-color",
-    )
-    val barHeight = (76f - 20f * collapse).dp
-    val titleSize = (34f - 14f * collapse).sp
 
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .background(background),
+            .drawBehind {
+                drawRect(
+                    lerp(colors.background, colors.surfaceContainer, collapse.value),
+                )
+            },
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .statusBarsPadding()
-                .height(barHeight)
+                .height(76.dp)
                 .padding(horizontal = DkSpacing.page),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -249,16 +264,24 @@ private fun DkTopBar(
             }
             DkText(
                 text = title,
-                modifier = Modifier.weight(1f),
+                modifier = Modifier
+                    .weight(1f)
+                    .graphicsLayer {
+                        val c = collapse.value
+                        val scale = 1f - 0.4f * c
+                        scaleX = scale
+                        scaleY = scale
+                        transformOrigin = TransformOrigin(0f, 0.5f)
+                    },
                 style = DkTextStyle.Headline,
-                fontSize = titleSize,
+                fontSize = 34.sp,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
         }
 
         AnimatedVisibility(
-            visible = subtitle != null && collapse < 0.5f,
+            visible = subtitle != null && showSubtitle,
             enter = fadeIn() + expandVertically(),
             exit = fadeOut() + shrinkVertically(),
         ) {
@@ -277,7 +300,14 @@ private fun DkTopBar(
             }
         }
 
-        DkDivider(color = colors.outline.copy(alpha = 0.14f * collapse))
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(1.dp)
+                .drawBehind {
+                    drawRect(colors.outline.copy(alpha = 0.14f * collapse.value))
+                },
+        )
     }
 }
 
@@ -289,7 +319,8 @@ private fun DkTopBar(
  * - the capsule follows [pageOffset] continuously, so a pager swipe moves it with the finger.
  */
 @Composable
-fun DkBottomBar(
+@Suppress("unused")
+fun DkBottomBarLegacy(
     items: List<DkNavItem>,
     selectedIndex: Int,
     onSelect: (Int) -> Unit,
