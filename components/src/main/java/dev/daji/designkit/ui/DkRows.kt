@@ -1,17 +1,30 @@
 package dev.daji.designkit.ui
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.disabled
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.unit.dp
 import dev.daji.designkit.core.theme.DkUiMode
 import dev.daji.designkit.core.theme.LocalDkUiMode
@@ -45,7 +58,7 @@ fun DkRow(
             modifier = modifier.then(
                 if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier,
             ),
-            headlineContent = { DkText(text = title, color = colors.onSurface) },
+            content = { DkText(text = title, color = colors.onSurface) },
             supportingContent = summary?.let {
                 {
                     DkText(
@@ -65,7 +78,7 @@ fun DkRow(
         )
 
         DkUiMode.Miuix -> BasicComponent(
-            modifier = modifier.fillMaxWidth(),
+            modifier = modifier.fillMaxWidth().heightIn(min = DkSize.minTouchTarget),
             startAction = leadingIcon?.let {
                 {
                     DkIcon(
@@ -83,7 +96,7 @@ fun DkRow(
             if (summary != null) {
                 DkText(
                     text = summary,
-                    modifier = Modifier.padding(top = 2.dp),
+                    modifier = Modifier.padding(top = DkSpacing.xxs),
                     style = DkTextStyle.Caption,
                     color = colors.onSurfaceVariant,
                     maxLines = 2,
@@ -107,10 +120,21 @@ fun DkSwitchRow(
 ) {
     DkRow(
         title = title,
-        modifier = modifier,
+        modifier = modifier.semantics(mergeDescendants = true) {
+            role = Role.Switch
+            toggleableState = ToggleableState(checked)
+            if (!enabled) disabled()
+        },
         summary = summary,
         leadingIcon = leadingIcon,
-        trailing = { DkSwitch(checked = checked, onCheckedChange = onCheckedChange, enabled = enabled) },
+        trailing = {
+            DkSwitch(
+                checked = checked,
+                onCheckedChange = onCheckedChange,
+                enabled = enabled,
+                modifier = Modifier.clearAndSetSemantics {},
+            )
+        },
         onClick = if (enabled) ({ onCheckedChange(!checked) }) else null,
         showArrow = false,
     )
@@ -131,5 +155,27 @@ fun DkArrowRow(
         summary = summary,
         leadingIcon = leadingIcon,
         onClick = onClick,
+    )
+}
+
+/** Adjacent lazy items form a continuous Miuix card or an Expressive segmented list. */
+@Composable
+fun DkGroupItem(
+    index: Int,
+    count: Int,
+    modifier: Modifier = Modifier,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val material = LocalDkUiMode.current == DkUiMode.Material
+    val join = if (material) DkSpacing.xs else 0.dp
+    val top = if (index == 0) DkRadius.lg else join
+    val bottom = if (index == count - 1) DkRadius.lg else join
+    val shape = RoundedCornerShape(top, top, bottom, bottom)
+    Column(
+        modifier.fillMaxWidth()
+            .padding(top = if (material && index > 0) DkSpacing.xxs else 0.dp)
+            .clip(shape)
+            .background(dkColors().surfaceContainer),
+        content = content,
     )
 }

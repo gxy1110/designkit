@@ -1,4 +1,4 @@
-﻿// Adapted from Kyant0/AndroidLiquidGlass 鈥?https://github.com/Kyant0/AndroidLiquidGlass (Apache 2.0).
+// Adapted from Kyant0/AndroidLiquidGlass — https://github.com/Kyant0/AndroidLiquidGlass (Apache 2.0).
 // Mirrored from compose-miuix-ui example.
 
 package dev.daji.designkit.ui.liquid
@@ -37,4 +37,3 @@ class CombinedBackdrop(
 @Composable
 fun rememberCombinedBackdrop(first: Backdrop, second: Backdrop): Backdrop =
     remember(first, second) { CombinedBackdrop(first, second) }
-

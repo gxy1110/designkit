@@ -1,115 +1,99 @@
 package dev.daji.designkit.ui
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.awaitEachGesture
-import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.gestures.drag
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.isImeVisible
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
-import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
-import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.onClick
-import androidx.compose.ui.semantics.role
-import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.daji.designkit.core.theme.DkUiMode
 import dev.daji.designkit.core.theme.LocalDkUiMode
-import dev.daji.designkit.ui.liquid.lens
-import dev.daji.designkit.ui.liquid.vibrancy
-import kotlinx.coroutines.flow.distinctUntilChanged
 import top.yukonga.miuix.kmp.blur.LayerBackdrop
-import top.yukonga.miuix.kmp.blur.blur
-import top.yukonga.miuix.kmp.blur.drawBackdrop
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
 import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
 
-data class DkNavItem(
-    val label: String,
-    val icon: ImageVector,
-)
+data class DkNavItem(val label: String, val icon: ImageVector)
 
-/** Whether the bottom bar should currently be on screen. Published by [DkScreen]. */
-val LocalDkBottomBarVisible = staticCompositionLocalOf { true }
+val LocalDkBottomBarVisible = compositionLocalOf { true }
+val LocalDkBackdrop = compositionLocalOf<LayerBackdrop?> { null }
 
-/** Page capture used by Miuix glass surfaces; null when the device or theme cannot sample. */
-val LocalDkBackdrop = staticCompositionLocalOf<LayerBackdrop?> { null }
-
-/**
- * Shared chrome state for pager layouts: every tab page updates the same visibility flag so the
- * single floating bar outside the pager can hide/show with whichever page is scrolling.
- */
 @Stable
 class DkChromeState {
     var bottomBarVisible by mutableStateOf(true)
 }
 
+// Count actual vertical travel. Prefetched pages, restored list positions and item
+// boundaries must not drive the dock. A small reversal filters fling noise.
+private class DockScrollConnection(
+    val chrome: DkChromeState,
+    val list: LazyListState,
+    val threshold: Float,
+) : NestedScrollConnection {
+    private var distance = 0f
+
+    override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
+        if (consumed.y == 0f) return Offset.Zero
+        if (distance * consumed.y < 0f) distance = 0f
+        distance += consumed.y
+        when {
+            !list.canScrollBackward || !list.canScrollForward -> chrome.bottomBarVisible = true
+            distance >= threshold -> chrome.bottomBarVisible = true
+            distance <= -threshold -> chrome.bottomBarVisible = false
+        }
+        return Offset.Zero
+    }
+}
+
 /**
- * The page shell: collapsing large title, one scrollable content column and an optional floating
- * bottom bar. It owns edge-to-edge insets, scroll-driven chrome and the back affordance, so screens
- * never think about status bars, insets or bar visibility.
+ * Supply [bottomBar] here or bind an external dock to the active page’s [chromeState].
+ * [contentBottomPadding] overrides the space above the system navigation area.
  */
 @Composable
 fun DkScreen(
@@ -123,203 +107,122 @@ fun DkScreen(
     chromeState: DkChromeState? = null,
     contentBottomPadding: Dp? = null,
     lazyContent: (LazyListScope.() -> Unit)? = null,
+    actions: (@Composable () -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit = {},
 ) {
     val colors = dkColors()
-    val chrome = chromeState ?: remember { DkChromeState() }
-
-    LaunchedEffect(listState) {
-        var lastAbsolute = 0
-        snapshotFlow {
-            listState.firstVisibleItemIndex * 100_000 + listState.firstVisibleItemScrollOffset
-        }.collect { absolute ->
-            val delta = absolute - lastAbsolute
-            when {
-                absolute < 24 -> chrome.bottomBarVisible = true
-                delta > 30 -> chrome.bottomBarVisible = false
-                delta < -30 -> chrome.bottomBarVisible = true
-            }
-            lastAbsolute = absolute
-        }
+    val chrome = chromeState ?: remember(listState) { DkChromeState() }
+    val threshold = with(LocalDensity.current) { 16.dp.toPx() }
+    val scroll = remember(listState, chrome, threshold) {
+        DockScrollConnection(chrome, listState, threshold)
     }
-
-    val providedBackdrop = LocalDkBackdrop.current
-    val ownBackdrop = if (providedBackdrop == null && isRuntimeShaderSupported()) {
-        rememberLayerBackdrop()
-    } else {
-        null
+    // A standalone dock needs its own opaque page layer. A pager already records
+    // all its children together. Never record a dock into the layer it samples.
+    val ownBackdrop = if (bottomBar != null && isRuntimeShaderSupported()) rememberLayerBackdrop() else null
+    val nav = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    val bottom = when {
+        contentBottomPadding != null -> contentBottomPadding
+        bottomBar != null || chromeState != null -> dockInset() - nav + DkSize.bottomBar + DkSpacing.lg
+        else -> DkSpacing.xxl
     }
-    val backdrop = providedBackdrop ?: ownBackdrop
-
-    CompositionLocalProvider(
-        LocalDkBottomBarVisible provides chrome.bottomBarVisible,
-        LocalDkBackdrop provides backdrop,
-    ) {
+    val gutter = DkSpacing.page
+    val compact = onBack != null
+    val travel = if (compact) 0.dp else DkSpacing.xxxl
+    val toolbar = if (compact) 56.dp else 60.dp
+    Box(modifier.fillMaxSize()) {
         Box(
-            modifier = modifier
-                .fillMaxSize()
-                .background(colors.background),
+            Modifier.fillMaxSize()
+                .then(if (ownBackdrop != null) Modifier.layerBackdrop(ownBackdrop) else Modifier)
+                .background(colors.background)
+                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top))
+                .windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom))
+                .imePadding(),
+            contentAlignment = Alignment.TopCenter,
         ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .then(if (ownBackdrop != null) Modifier.layerBackdrop(ownBackdrop) else Modifier),
-                ) {
-                DkTopBar(
-                    title = title,
-                    subtitle = subtitle,
-                    onBack = onBack,
-                    backContentDescription = backContentDescription,
-                    listState = listState,
-                )
-
+            Box(Modifier.widthIn(max = 720.dp).fillMaxSize()) {
+                // Keep the viewport fixed. The space reserved for title travel scrolls
+                // away with the content, so changing header height never feeds back
+                // into the scroll range at the end of short lists.
                 LazyColumn(
                     state = listState,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .weight(1f)
-                        .navigationBarsPadding(),
+                    modifier = Modifier.fillMaxSize().padding(top = toolbar).nestedScroll(scroll),
                     contentPadding = PaddingValues(
-                        start = DkSpacing.page,
-                        end = DkSpacing.page,
-                        top = DkSpacing.md,
-                        bottom = contentBottomPadding
-                            ?: if (bottomBar != null) 120.dp else DkSpacing.xxl,
+                        start = gutter, end = gutter,
+                        top = travel + DkSpacing.sm, bottom = bottom,
                     ),
                 ) {
-                    if (lazyContent != null) {
-                        lazyContent()
-                    } else {
+                    if (!subtitle.isNullOrBlank()) {
                         item {
-                            Column(
-                                modifier = Modifier.fillMaxWidth(),
-                                content = content,
+                            DkText(
+                                text = subtitle,
+                                modifier = Modifier.padding(horizontal = DkSpacing.sm).padding(bottom = DkSpacing.md),
+                                style = DkTextStyle.Caption,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
                             )
                         }
                     }
+                    if (lazyContent != null) lazyContent()
+                    else item { Column(Modifier.fillMaxWidth(), content = content) }
                 }
-            }
 
-            if (bottomBar != null) {
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.BottomCenter)
-                        .fillMaxWidth(),
+                val material = LocalDkUiMode.current == DkUiMode.Material
+                val layoutDirection = LocalLayoutDirection.current
+                val range = with(LocalDensity.current) { travel.toPx() }
+                fun progress(): Float = when {
+                    listState.firstVisibleItemIndex > 0 -> 1f
+                    compact -> if (listState.canScrollBackward) 1f else 0f
+                    else -> (listState.firstVisibleItemScrollOffset / range).coerceIn(0f, 1f)
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth().height(toolbar)
+                        .drawBehind {
+                            if (material) drawRect(lerp(colors.background, colors.surfaceContainer, progress()))
+                        }
+                        .padding(start = if (compact) DkSpacing.sm else DkSpacing.xxl, end = DkSpacing.md),
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    bottomBar()
+                    if (onBack != null) {
+                        DkIconButton(DkIcons.back, backContentDescription, onBack, tint = colors.onBackground)
+                    }
+                    DkText(
+                        text = title,
+                        modifier = Modifier.weight(1f).semantics { heading() }.graphicsLayer {
+                            if (!compact) {
+                                val fraction = progress()
+                                translationY = range * (1f - fraction)
+                                scaleX = 1f - 0.36f * fraction
+                                scaleY = scaleX
+                                transformOrigin = TransformOrigin(if (layoutDirection == LayoutDirection.Rtl) 1f else 0f, 0.5f)
+                            }
+                        },
+                        style = if (compact) DkTextStyle.Title else DkTextStyle.Headline,
+                        fontSize = if (compact) 21.sp else if (material) 32.sp else 34.sp,
+                        overflow = TextOverflow.Ellipsis,
+                        maxLines = 1,
+                    )
+                    if (actions != null) {
+                        Box(Modifier.graphicsLayer {
+                            translationY = if (compact) 0f else range * (1f - progress())
+                        }) { actions() }
+                    }
                 }
             }
         }
+
+        if (bottomBar != null) {
+            CompositionLocalProvider(
+                LocalDkBottomBarVisible provides (chrome.bottomBarVisible && !WindowInsets.isImeVisible),
+                LocalDkBackdrop provides ownBackdrop,
+            ) {
+                Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth()) { bottomBar() }
+            }
+        }
     }
 }
 
+@Deprecated("Use DkBottomBar for both glass and solid navigation", ReplaceWith("DkBottomBar(items, selectedIndex, onSelect, modifier, glass, pageOffset)"))
 @Composable
-private fun DkTopBar(
-    title: String,
-    subtitle: String?,
-    onBack: (() -> Unit)?,
-    backContentDescription: String,
-    listState: LazyListState,
-) {
-    // Read scroll in the draw/layer phase only. If this value is read during composition, every
-    // scroll frame recomposes the header and the page slot, which is what made scrolling lag.
-    val collapse = remember(listState) {
-        derivedStateOf {
-            (listState.firstVisibleItemScrollOffset / 240f).coerceIn(0f, 1f)
-        }
-    }
-    var showSubtitle by remember(listState) { mutableStateOf(true) }
-    LaunchedEffect(listState) {
-        snapshotFlow { listState.firstVisibleItemScrollOffset >= 120 }
-            .distinctUntilChanged()
-            .collect { collapsed -> showSubtitle = !collapsed }
-    }
-    val colors = dkColors()
-
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .drawBehind {
-                drawRect(
-                    lerp(colors.background, colors.surfaceContainer, collapse.value),
-                )
-            },
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .statusBarsPadding()
-                .height(76.dp)
-                .padding(horizontal = DkSpacing.page),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            if (onBack != null) {
-                DkIconButton(
-                    imageVector = DkIcons.back,
-                    contentDescription = backContentDescription,
-                    onClick = onBack,
-                    tint = colors.onBackground,
-                )
-                Spacer(modifier = Modifier.width(DkSpacing.xs))
-            }
-            DkText(
-                text = title,
-                modifier = Modifier
-                    .weight(1f)
-                    .graphicsLayer {
-                        val c = collapse.value
-                        val scale = 1f - 0.4f * c
-                        scaleX = scale
-                        scaleY = scale
-                        transformOrigin = TransformOrigin(0f, 0.5f)
-                    },
-                style = DkTextStyle.Headline,
-                fontSize = 34.sp,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-
-        AnimatedVisibility(
-            visible = subtitle != null && showSubtitle,
-            enter = fadeIn() + expandVertically(),
-            exit = fadeOut() + shrinkVertically(),
-        ) {
-            if (subtitle != null) {
-                DkText(
-                    text = subtitle,
-                    modifier = Modifier.padding(
-                        start = DkSpacing.page,
-                        end = DkSpacing.page,
-                        bottom = DkSpacing.sm,
-                    ),
-                    style = DkTextStyle.Caption,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-        }
-
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(1.dp)
-                .drawBehind {
-                    drawRect(colors.outline.copy(alpha = 0.14f * collapse.value))
-                },
-        )
-    }
-}
-
-/**
- * Floating navigation bar, ported from SukiSU's `FloatingBottomBar`:
- * - equal-width slots keep the indicator and labels centred;
- * - the bar owns one gesture handler and the items only expose semantics, so no ripple square;
- * - liquid glass comes from `drawBackdrop` + vibrancy/lens when [glass] and a backdrop exist;
- * - the capsule follows [pageOffset] continuously, so a pager swipe moves it with the finger.
- */
-@Composable
-@Suppress("unused")
 fun DkBottomBarLegacy(
     items: List<DkNavItem>,
     selectedIndex: Int,
@@ -327,144 +230,4 @@ fun DkBottomBarLegacy(
     modifier: Modifier = Modifier,
     glass: Boolean = true,
     pageOffset: Float = selectedIndex.toFloat(),
-) {
-    if (items.isEmpty()) return
-
-    val colors = dkColors()
-    val visible = LocalDkBottomBarVisible.current
-    val backdrop = LocalDkBackdrop.current
-    val glassActive = glass && backdrop != null && isRuntimeShaderSupported()
-
-    AnimatedVisibility(
-        visible = visible,
-        modifier = modifier,
-        enter = slideInVertically(initialOffsetY = { it }) + fadeIn(),
-        exit = slideOutVertically(targetOffsetY = { it }) + fadeOut(),
-    ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .navigationBarsPadding()
-                .padding(horizontal = DkSpacing.xxl, vertical = DkSpacing.md),
-            contentAlignment = Alignment.Center,
-        ) {
-            BoxWithConstraints(
-                modifier = Modifier
-                    .widthIn(max = 480.dp)
-                    .fillMaxWidth()
-                    .height(64.dp)
-                    .clip(CircleShape)
-                    .then(
-                        if (glassActive) {
-                            Modifier.drawBackdrop(
-                                backdrop = backdrop,
-                                shape = { CircleShape },
-                                effects = {
-                                    padding = maxOf(padding, 40.dp.toPx())
-                                    vibrancy()
-                                    blur(4.dp.toPx(), 4.dp.toPx())
-                                    lens(
-                                        refractionHeight = 20.dp.toPx(),
-                                        refractionAmount = 20.dp.toPx(),
-                                    )
-                                },
-                                onDrawSurface = {
-                                    drawRect(colors.surfaceContainer.copy(alpha = 0.42f))
-                                },
-                            )
-                        } else {
-                            Modifier.background(colors.surfaceContainer)
-                        },
-                    )
-                    .border(1.dp, colors.outline.copy(alpha = 0.18f), CircleShape),
-            ) {
-                val count = items.size
-                val slot = maxWidth / count
-                var widthPx by remember { mutableStateOf(1) }
-                var dragX by remember { mutableStateOf<Float?>(null) }
-
-                val activeOffset = dragX?.let { x ->
-                    (x / widthPx * count - 0.5f).coerceIn(0f, (count - 1).toFloat())
-                } ?: pageOffset
-
-                Box(
-                    modifier = Modifier
-                        .offset(x = slot * activeOffset)
-                        .width(slot)
-                        .fillMaxHeight()
-                        .padding(4.dp)
-                        .clip(CircleShape)
-                        .background(
-                            if (glassActive) {
-                                colors.primary.copy(alpha = 0.18f)
-                            } else {
-                                colors.primaryContainer
-                            },
-                        ),
-                )
-
-                Row(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .onSizeChanged { widthPx = it.width }
-                        .pointerInput(items.size) {
-                            awaitEachGesture {
-                                val down = awaitFirstDown()
-                                down.consume()
-                                var lastX = down.position.x
-                                drag(down.id) { change ->
-                                    lastX = change.position.x
-                                    dragX = lastX
-                                    change.consume()
-                                }
-                                val target = ((lastX / size.width) * items.size)
-                                    .toInt()
-                                    .coerceIn(0, items.lastIndex)
-                                dragX = null
-                                onSelect(target)
-                            }
-                        },
-                ) {
-                    items.forEachIndexed { index, item ->
-                        val selected = index == selectedIndex
-                        val contentColor = when {
-                            !selected -> colors.onSurfaceVariant
-                            glassActive -> colors.primary
-                            else -> colors.onPrimaryContainer
-                        }
-                        Column(
-                            modifier = Modifier
-                                .weight(1f)
-                                .fillMaxHeight()
-                                .semantics(mergeDescendants = true) {
-                                    role = Role.Tab
-                                    this.selected = selected
-                                    contentDescription = item.label
-                                    onClick {
-                                        onSelect(index)
-                                        true
-                                    }
-                                },
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.Center,
-                        ) {
-                            DkIcon(
-                                imageVector = item.icon,
-                                contentDescription = null,
-                                modifier = Modifier.size(22.dp),
-                                tint = contentColor,
-                            )
-                            Spacer(modifier = Modifier.height(3.dp))
-                            DkText(
-                                text = item.label,
-                                style = DkTextStyle.Caption,
-                                color = contentColor,
-                                maxLines = 1,
-                            )
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
+) = DkBottomBar(items, selectedIndex, onSelect, modifier, glass, pageOffset)

@@ -1,4 +1,4 @@
-﻿// Adapted from Kyant0/AndroidLiquidGlass 鈥?https://github.com/Kyant0/AndroidLiquidGlass (Apache 2.0).
+// Adapted from Kyant0/AndroidLiquidGlass — https://github.com/Kyant0/AndroidLiquidGlass (Apache 2.0).
 // Mirrored from compose-miuix-ui example.
 
 package dev.daji.designkit.ui.liquid
@@ -99,6 +99,7 @@ private class InnerShadowNode(
         drawContent()
 
         val shadow = shadow() ?: return
+        if (shadow.alpha <= 0f) return
         val layer = shadowLayer ?: return
 
         val radius = shadow.radius.toPx()
@@ -158,4 +159,3 @@ private class InnerShadowNode(
 private val ShadowMaskPaint: Paint = Paint().apply {
     blendMode = BlendMode.Clear
 }
-

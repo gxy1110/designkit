@@ -1,11 +1,7 @@
 package dev.daji.designkit.catalog
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Composable
@@ -15,29 +11,56 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
+import dev.daji.designkit.ui.DkArrowRow
 import dev.daji.designkit.ui.DkCard
 import dev.daji.designkit.ui.DkChromeState
 import dev.daji.designkit.ui.DkCodeBlock
-import dev.daji.designkit.ui.DkDivider
 import dev.daji.designkit.ui.DkEmptyState
+import dev.daji.designkit.ui.DkGroupItem
 import dev.daji.designkit.ui.DkIcons
-import dev.daji.designkit.ui.DkRow
 import dev.daji.designkit.ui.DkScreen
 import dev.daji.designkit.ui.DkSearchBar
 import dev.daji.designkit.ui.DkSection
 import dev.daji.designkit.ui.DkSpacing
-import dev.daji.designkit.ui.DkStatusTag
 import dev.daji.designkit.ui.DkText
-import dev.daji.designkit.ui.DkTextStyle
 import dev.daji.designkit.ui.dkColors
 
-/**
- * Lazy variant used by the pager: the catalog is the tallest page, so each showcase section and
- * each component group becomes its own `LazyColumn` item. Without this the whole page was one item
- * and every scroll frame had to lay out the entire column, which made scrolling feel glued.
- */
+/** Resolve the searchable text in the current locale, including common names such as “开关”. */
+private data class CatalogRow(
+    val entry: DkCatalogEntry,
+    val title: String,
+    val category: String,
+    val description: String,
+)
+
+@Composable
+private fun catalogGroups(query: String): Map<DkCatalogSection, List<CatalogRow>> {
+    val resources = LocalResources.current
+    val rows = remember(resources, resources.configuration.locales) {
+        DkCatalog.map { entry ->
+            CatalogRow(
+                entry = entry,
+                title = resources.getString(entry.titleRes),
+                category = resources.getString(entry.section.labelRes),
+                description = resources.getString(entry.descriptionRes),
+            )
+        }
+    }
+    val term = query.trim()
+    return remember(rows, term) {
+        rows.filter { row ->
+            term.isEmpty() ||
+                row.entry.name.contains(term, ignoreCase = true) ||
+                row.title.contains(term, ignoreCase = true) ||
+                row.category.contains(term, ignoreCase = true) ||
+                row.description.contains(term, ignoreCase = true)
+        }.groupBy { it.entry.section }
+    }
+}
+
 @Composable
 fun CatalogPagerScreen(
     title: String,
@@ -46,155 +69,103 @@ fun CatalogPagerScreen(
     chromeState: DkChromeState,
     onOpenComponent: (String) -> Unit,
 ) {
-    val colors = dkColors()
     var query by rememberSaveable { mutableStateOf("") }
+    CatalogPagerScreen(title, subtitle, listState, chromeState, query, { query = it }, onOpenComponent)
+}
 
-    val sectionLabels = DkCatalogSection.entries
-        .map { it to stringResource(it.labelRes) }
-        .toMap()
-    val normalized = query.trim()
-    val filtered = remember(normalized, sectionLabels) {
-        if (normalized.isEmpty()) {
-            DkCatalog
-        } else {
-            DkCatalog.filter { entry ->
-                entry.name.contains(normalized, ignoreCase = true) ||
-                    sectionLabels[entry.section]?.contains(normalized, ignoreCase = true) == true
-            }
-        }
-    }
-
+/** Hoist the query above a replaceable theme subtree to preserve the filtered route. */
+@Composable
+fun CatalogPagerScreen(
+    title: String,
+    subtitle: String,
+    listState: LazyListState,
+    chromeState: DkChromeState,
+    query: String,
+    onQueryChange: (String) -> Unit,
+    onOpenComponent: (String) -> Unit,
+) {
+    val groups = catalogGroups(query)
     DkScreen(
         title = title,
         subtitle = subtitle,
         listState = listState,
         chromeState = chromeState,
-        contentBottomPadding = 120.dp,
         lazyContent = {
-            item {
-                DkSearchBar(
-                    value = query,
-                    onValueChange = { query = it },
-                    modifier = Modifier.fillMaxWidth(),
-                    placeholder = stringResource(R.string.catalog_search_placeholder),
-                    clearContentDescription = stringResource(R.string.catalog_clear_search),
-                )
-            }
-
-            if (normalized.isEmpty()) {
-                showcaseSections.forEach { section ->
-                    item { section() }
+            item(key = "search") {
+                CatalogSearch(query) {
+                    onQueryChange(it)
+                    chromeState.bottomBarVisible = true
+                    // A filter change can remove the first visible group. Keep the input in view.
+                    listState.requestScrollToItem(0)
                 }
             }
-
-            item {
-                DkText(
-                    text = stringResource(R.string.catalog_all_components),
-                    modifier = Modifier.padding(top = DkSpacing.xxl, bottom = DkSpacing.sm),
-                    style = DkTextStyle.Label,
-                    color = colors.primary,
-                )
+            if (groups.isEmpty()) {
+                item(key = "empty") { CatalogEmpty() }
             }
-
-            if (filtered.isEmpty()) {
-                item {
-                    DkCard {
-                        DkEmptyState(
-                            title = stringResource(R.string.catalog_no_match),
-                            description = stringResource(R.string.catalog_no_match_desc),
-                            icon = DkIcons.search,
-                        )
-                    }
-                }
-            } else {
-                filtered.groupBy { it.section }.forEach { (section, entries) ->
-                    item {
-                        DkCard(
-                            modifier = Modifier.padding(top = DkSpacing.sm),
-                            contentPadding = PaddingValues(0.dp),
-                        ) {
-                            entries.forEachIndexed { index, entry ->
-                                DkRow(
-                                    title = entry.name,
-                                    summary = stringResource(entry.descriptionRes),
-                                    leadingIcon = DkIcons.catalog,
-                                    trailing = {
-                                        DkStatusTag(text = sectionLabels[section].orEmpty())
-                                    },
-                                    onClick = { onOpenComponent(entry.id) },
-                                )
-                                if (index != entries.lastIndex) DkDivider()
-                            }
-                        }
-                    }
+            groups.forEach { (section, rows) ->
+                item(key = section.name) {
+                    CatalogGroup(
+                        rows,
+                        onOpenComponent,
+                        Modifier.animateItem(placementSpec = null, fadeOutSpec = null),
+                    )
                 }
             }
         },
     )
 }
 
-/**
- * The searchable component directory.
- *
- * Every entry carries the snippet that a host would copy into its own screen, so the catalog is
- * the executable documentation of the component API rather than a static link list.
- */
+/** Embedded directory for hosts which already own the scrolling container. */
 @Composable
 fun CatalogScreen(onOpenComponent: (String) -> Unit) {
-    val colors = dkColors()
     var query by rememberSaveable { mutableStateOf("") }
+    val groups = catalogGroups(query)
+    CatalogSearch(query) { query = it }
+    if (groups.isEmpty()) CatalogEmpty()
+    groups.values.forEach { rows -> CatalogGroup(rows, onOpenComponent) }
+}
 
-    val sectionLabels = DkCatalogSection.entries
-        .map { it to stringResource(it.labelRes) }
-        .toMap()
-    val normalized = query.trim()
-    val filtered = remember(normalized, sectionLabels) {
-        if (normalized.isEmpty()) {
-            DkCatalog
-        } else {
-            DkCatalog.filter { entry ->
-                entry.name.contains(normalized, ignoreCase = true) ||
-                    sectionLabels[entry.section]?.contains(normalized, ignoreCase = true) == true
-            }
-        }
-    }
-
+@Composable
+private fun CatalogSearch(query: String, onQueryChange: (String) -> Unit) {
     DkSearchBar(
         value = query,
-        onValueChange = { query = it },
-        modifier = Modifier.fillMaxWidth(),
+        onValueChange = onQueryChange,
         placeholder = stringResource(R.string.catalog_search_placeholder),
         clearContentDescription = stringResource(R.string.catalog_clear_search),
     )
+}
 
-    if (normalized.isEmpty()) {
-        ShowcaseSections()
+@Composable
+private fun CatalogEmpty() {
+    DkCard(modifier = Modifier.padding(top = DkSpacing.md)) {
+        DkEmptyState(
+            title = stringResource(R.string.catalog_no_match),
+            description = stringResource(R.string.catalog_no_match_desc),
+            icon = DkIcons.search,
+        )
     }
+}
 
-    DkSection(title = stringResource(R.string.catalog_all_components)) {
-        if (filtered.isEmpty()) {
-            DkCard {
-                DkEmptyState(
-                    title = stringResource(R.string.catalog_no_match),
-                    description = stringResource(R.string.catalog_no_match_desc),
-                    icon = DkIcons.search,
-                )
-            }
-        } else {
-            filtered.groupBy { it.section }.forEach { (section, entries) ->
-                DkCard(contentPadding = PaddingValues(0.dp)) {
-                    entries.forEachIndexed { index, entry ->
-                        DkRow(
-                            title = entry.name,
-                            summary = stringResource(entry.descriptionRes),
-                            leadingIcon = DkIcons.catalog,
-                            trailing = {
-                                DkStatusTag(text = sectionLabels[section].orEmpty())
-                            },
-                            onClick = { onOpenComponent(entry.id) },
-                        )
-                        if (index != entries.lastIndex) DkDivider()
-                    }
+@Composable
+private fun CatalogGroup(
+    rows: List<CatalogRow>,
+    onOpenComponent: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val focus = LocalFocusManager.current
+    DkSection(title = rows.first().category, modifier = modifier) {
+        Column {
+            rows.forEachIndexed { index, row ->
+                DkGroupItem(index = index, count = rows.size) {
+                    DkArrowRow(
+                        title = row.title,
+                        summary = row.entry.name,
+                        leadingIcon = catalogIcon(row.entry.id),
+                        onClick = {
+                            focus.clearFocus()
+                            onOpenComponent(row.entry.id)
+                        },
+                    )
                 }
             }
         }
@@ -203,25 +174,20 @@ fun CatalogScreen(onOpenComponent: (String) -> Unit) {
 
 @Composable
 fun CatalogDetailContent(entry: DkCatalogEntry) {
-    val colors = dkColors()
-
-    DkCard(contentPadding = PaddingValues(DkSpacing.xl)) {
-        DkText(text = entry.name, style = DkTextStyle.Title)
-        Spacer(modifier = Modifier.height(DkSpacing.xs))
-        DkText(
-            text = stringResource(entry.descriptionRes),
-            style = DkTextStyle.Body,
-            color = colors.onSurfaceVariant,
-        )
-        Spacer(modifier = Modifier.height(DkSpacing.md))
-        Row(horizontalArrangement = Arrangement.spacedBy(DkSpacing.sm)) {
-            DkStatusTag(text = stringResource(entry.section.labelRes))
-            DkStatusTag(text = stringResource(R.string.catalog_dk_tag))
+    DkText(
+        text = stringResource(entry.descriptionRes),
+        modifier = Modifier.padding(horizontal = DkSpacing.xs),
+        color = dkColors().onSurfaceVariant,
+    )
+    // The snippet is itself the working example on the code block page.
+    if (entry.id != "code-block") {
+        DkSection(title = stringResource(entry.titleRes)) {
+            ComponentPreview(entry.id)
         }
     }
-
     DkSection(title = stringResource(R.string.catalog_code)) {
         DkCodeBlock(
+            modifier = Modifier.fillMaxWidth(),
             code = entry.snippet,
             codeLabel = stringResource(R.string.catalog_kotlin),
             copyLabel = stringResource(R.string.catalog_copy),

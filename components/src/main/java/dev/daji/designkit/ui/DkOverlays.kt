@@ -18,9 +18,13 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -119,7 +123,7 @@ fun DkDropdown(
 
 /**
  * Searchable variant of [DkDropdown]: the expanded panel starts with a search field and only
- * lists matching options (capped so the panel stays compact inside a scrolling page).
+ * lists matching options. [maxVisibleOptions] limits the viewport, not the result set.
  */
 @Composable
 fun DkSearchableDropdown(
@@ -194,17 +198,20 @@ fun DkSearchableDropdown(
                     .padding(top = DkSpacing.sm),
                 contentPadding = PaddingValues(0.dp),
             ) {
+                val results = rememberLazyListState()
                 Column(modifier = Modifier.padding(DkSpacing.md)) {
                     DkSearchBar(
                         value = query,
-                        onValueChange = { query = it },
+                        onValueChange = {
+                            query = it
+                            results.requestScrollToItem(0)
+                        },
                         placeholder = placeholder,
                         clearContentDescription = clearContentDescription,
                     )
                 }
 
-                val visible = filtered.take(maxVisibleOptions)
-                if (visible.isEmpty()) {
+                if (filtered.isEmpty()) {
                     DkText(
                         text = emptyText,
                         modifier = Modifier.padding(
@@ -216,22 +223,27 @@ fun DkSearchableDropdown(
                         color = colors.onSurfaceVariant,
                     )
                 } else {
-                    visible.forEachIndexed { index, option ->
-                        DkRow(
-                            title = option,
-                            trailing = if (option == selected) {
-                                { DkIcon(imageVector = DkIcons.check, tint = colors.primary) }
-                            } else {
-                                null
-                            },
-                            showArrow = false,
-                            onClick = {
-                                onSelect(option)
-                                expanded = false
-                                query = ""
-                            },
-                        )
-                        if (index != visible.lastIndex) DkDivider()
+                    LazyColumn(
+                        modifier = Modifier.heightIn(max = DkSize.minTouchTarget * maxVisibleOptions.coerceAtLeast(1)),
+                        state = results,
+                    ) {
+                        itemsIndexed(filtered) { index, option ->
+                            DkRow(
+                                title = option,
+                                trailing = if (option == selected) {
+                                    { DkIcon(imageVector = DkIcons.check, tint = colors.primary) }
+                                } else {
+                                    null
+                                },
+                                showArrow = false,
+                                onClick = {
+                                    onSelect(option)
+                                    expanded = false
+                                    query = ""
+                                },
+                            )
+                            if (index != filtered.lastIndex) DkDivider()
+                        }
                     }
                 }
             }

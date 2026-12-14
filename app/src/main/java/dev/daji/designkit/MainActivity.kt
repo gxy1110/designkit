@@ -1,45 +1,54 @@
 package dev.daji.designkit
 
-import android.content.Context
 import android.content.res.Configuration
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedContentTransitionScope
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.PagerDefaults.flingBehavior
+import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import dev.daji.designkit.catalog.CatalogDetailContent
 import dev.daji.designkit.catalog.CatalogPagerScreen
-import dev.daji.designkit.catalog.CatalogScreen
 import dev.daji.designkit.catalog.dkCatalogEntry
 import dev.daji.designkit.core.theme.DkColorMode
 import dev.daji.designkit.core.theme.DkPaletteStyle
 import dev.daji.designkit.core.theme.DkTheme
 import dev.daji.designkit.core.theme.DkThemeConfig
 import dev.daji.designkit.core.theme.DkUiMode
-import dev.daji.designkit.core.theme.FallbackSeedColor
 import dev.daji.designkit.navigation.DkRoute
 import dev.daji.designkit.navigation.DkScrollPositions
 import dev.daji.designkit.navigation.DkScrollPositionsSaver
@@ -51,76 +60,57 @@ import dev.daji.designkit.ui.DkBottomBar
 import dev.daji.designkit.ui.DkCard
 import dev.daji.designkit.ui.DkChromeState
 import dev.daji.designkit.ui.DkEmptyState
+import dev.daji.designkit.ui.DkIconButton
 import dev.daji.designkit.ui.DkIcons
+import dev.daji.designkit.ui.DkMotion
 import dev.daji.designkit.ui.DkNavItem
 import dev.daji.designkit.ui.DkScreen
 import dev.daji.designkit.ui.LocalDkBackdrop
 import dev.daji.designkit.ui.LocalDkBottomBarVisible
 import dev.daji.designkit.ui.dkColors
+import java.util.Locale
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
 import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
-import java.util.Locale
+import top.yukonga.miuix.kmp.utils.PagerNavigationSpringSpec
 
 private const val PREFS = "designkit"
 private const val KEY_LANGUAGE = "language"
 private const val KEY_GLASS = "glass_bottom_bar"
 
 class MainActivity : ComponentActivity() {
-    override fun attachBaseContext(newBase: Context) {
-        val language = newBase.getSharedPreferences(PREFS, MODE_PRIVATE)
-            .getString(KEY_LANGUAGE, null)
-        super.attachBaseContext(
-            if (language == null) newBase else newBase.withLocale(language),
-        )
-    }
-
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        val prefs = getSharedPreferences(PREFS, MODE_PRIVATE)
         setContent {
-            DesignKitApp(
-                languageTag = currentLanguageTag(),
-                onLanguageChange = { setLanguage(it) },
-                glassBar = glassBarEnabled(),
-                onGlassBarChange = { setGlassBar(it) },
-            )
+            val system = LocalConfiguration.current
+            var language by remember {
+                val default = if (system.locales[0].language == "zh") "zh-CN" else "en"
+                mutableStateOf(prefs.getString(KEY_LANGUAGE, null) ?: default)
+            }
+            // Change only the resource configuration. Keep the window, scroll positions
+            // and glass capture layers alive, and leave the process locale untouched.
+            val localized = remember(system, language) {
+                val config = Configuration(system).apply { setLocale(Locale.forLanguageTag(language)) }
+                createConfigurationContext(config).resources
+            }
+            CompositionLocalProvider(
+                LocalConfiguration provides localized.configuration,
+                LocalResources provides localized,
+            ) {
+                DesignKitApp(
+                    languageTag = language,
+                    onLanguageChange = {
+                        language = it
+                        prefs.edit().putString(KEY_LANGUAGE, it).apply()
+                    },
+                    glassBar = prefs.getBoolean(KEY_GLASS, true),
+                    onGlassBarChange = { prefs.edit().putBoolean(KEY_GLASS, it).apply() },
+                )
+            }
         }
-    }
-
-    private fun Context.withLocale(tag: String): Context {
-        val locale = Locale.forLanguageTag(tag)
-        Locale.setDefault(locale)
-        val configuration = Configuration(resources.configuration)
-        configuration.setLocale(locale)
-        return createConfigurationContext(configuration)
-    }
-
-    private fun currentLanguageTag(): String {
-        val saved = getSharedPreferences(PREFS, MODE_PRIVATE)
-            .getString(KEY_LANGUAGE, null)
-        if (saved != null) return saved
-        val systemLanguage = resources.configuration.locales[0].language
-        return if (systemLanguage == "zh") "zh-CN" else "en"
-    }
-
-    private fun setLanguage(tag: String) {
-        getSharedPreferences(PREFS, MODE_PRIVATE)
-            .edit()
-            .putString(KEY_LANGUAGE, tag)
-            .apply()
-        recreate()
-    }
-
-    private fun glassBarEnabled(): Boolean =
-        getSharedPreferences(PREFS, MODE_PRIVATE).getBoolean(KEY_GLASS, true)
-
-    private fun setGlassBar(enabled: Boolean) {
-        getSharedPreferences(PREFS, MODE_PRIVATE)
-            .edit()
-            .putBoolean(KEY_GLASS, enabled)
-            .apply()
     }
 }
 
@@ -131,11 +121,6 @@ private val TabRoutes = listOf(
     DkRoute.About,
 )
 
-private fun routeKey(route: DkRoute): String = when (route) {
-    is DkRoute.Component -> "component:${route.id}"
-    else -> route.toString()
-}
-
 @Composable
 private fun DesignKitApp(
     languageTag: String,
@@ -145,14 +130,19 @@ private fun DesignKitApp(
 ) {
     var uiMode by rememberSaveable { mutableStateOf(DkUiMode.Miuix) }
     var dark by rememberSaveable { mutableStateOf(false) }
-    var keyColor by rememberSaveable { mutableIntStateOf(FallbackSeedColor.toArgb()) }
+    var keyColor by rememberSaveable { mutableIntStateOf(0) }
     var paletteStyle by rememberSaveable { mutableStateOf(DkPaletteStyle.TonalSpot) }
     var glass by rememberSaveable { mutableStateOf(glassBar) }
 
     val navigator = rememberDkNavigator()
     val pagerState = rememberPagerState(pageCount = { TabRoutes.size })
     val scope = rememberCoroutineScope()
-    val chromeState = remember { DkChromeState() }
+    val rootState = rememberSaveableStateHolder()
+    val catalogQuery = rememberSaveable { mutableStateOf("") }
+    var requestedTab by remember { mutableStateOf<Int?>(null) }
+    // Only the active page controls the visible dock, even during a fling on an adjacent page.
+    val tabChrome = remember { TabRoutes.map { DkChromeState() } }
+    val chromeState = tabChrome[pagerState.currentPage]
     val scrollPositions = rememberSaveable(saver = DkScrollPositionsSaver) {
         DkScrollPositions()
     }
@@ -169,21 +159,30 @@ private fun DesignKitApp(
     LaunchedEffect(pagerState) {
         snapshotFlow { pagerState.settledPage }.collect { page ->
             val route = TabRoutes[page]
-            if (navigator.root != route) navigator.selectTab(route)
-            chromeState.bottomBarVisible = true
+            if (!navigator.canGoBack && navigator.root != route) navigator.selectTab(route)
+            tabChrome[page].bottomBarVisible = true
         }
     }
 
     fun goToTab(index: Int) {
-        scope.launch { pagerState.animateScrollToPage(index) }
+        if (requestedTab == index || (pagerState.settledPage == index && !pagerState.isScrollInProgress)) return
+        requestedTab = index
+        tabChrome[index].bottomBarVisible = true
+        chromeState.bottomBarVisible = true
+        scope.launch {
+            try {
+                pagerState.animateScrollToPage(index, animationSpec = PagerNavigationSpringSpec)
+            } finally {
+                if (requestedTab == index) requestedTab = null
+            }
+        }
     }
 
     BackHandler(enabled = navigator.canGoBack || pagerState.currentPage != 0) {
         if (navigator.canGoBack) {
+            chromeState.bottomBarVisible = true
             navigator.pop()
-        } else {
-            scope.launch { pagerState.animateScrollToPage(0) }
-        }
+        } else goToTab(0)
     }
 
     DkTheme(uiMode = uiMode, config = config) {
@@ -194,45 +193,53 @@ private fun DesignKitApp(
             DkNavItem(label = stringResource(R.string.nav_settings), icon = DkIcons.settings),
             DkNavItem(label = stringResource(R.string.nav_about), icon = DkIcons.about),
         )
-        val route = navigator.current
-
-        CompositionLocalProvider(
-            LocalDkBackdrop provides backdrop,
-            LocalDkBottomBarVisible provides chromeState.bottomBarVisible,
-        ) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(colors.background),
-            ) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .then(
-                            if (backdrop != null) {
-                                Modifier.layerBackdrop(backdrop)
-                            } else {
-                                Modifier
-                            },
-                        ),
-                ) {
-                    if (navigator.canGoBack) {
-                        SecondaryPage(
-                            route = route,
-                            scrollPositions = scrollPositions,
-                            onBack = { navigator.pop() },
-                        )
-                    } else {
+        val detail = navigator.current.takeIf { navigator.canGoBack }
+        AnimatedContent(
+            targetState = detail,
+            transitionSpec = {
+                val forward = targetState != null
+                val direction = if (forward) AnimatedContentTransitionScope.SlideDirection.Start
+                    else AnimatedContentTransitionScope.SlideDirection.End
+                val enter = slideIntoContainer(direction, tween(DkMotion.Medium)) {
+                    if (forward) it / 4 else it / 10
+                } + fadeIn(tween(200))
+                val exit = slideOutOfContainer(direction, tween(DkMotion.Medium)) {
+                    if (forward) it / 10 else it / 4
+                } + fadeOut(tween(DkMotion.Short))
+                enter togetherWith exit
+            },
+            modifier = Modifier.fillMaxSize().background(colors.background),
+            label = "DesignKit detail",
+        ) { screen ->
+            if (screen != null) {
+                SecondaryPage(
+                    route = screen,
+                    scrollPositions = scrollPositions,
+                    onBack = {
+                        chromeState.bottomBarVisible = true
+                        navigator.pop()
+                    },
+                )
+            } else {
+                rootState.SaveableStateProvider("tabs") {
+                    Box(Modifier.fillMaxSize()) {
                         HorizontalPager(
                             state = pagerState,
-                            modifier = Modifier.fillMaxSize(),
-                            beyondViewportPageCount = 0,
+                            flingBehavior = flingBehavior(
+                                state = pagerState,
+                                snapAnimationSpec = PagerNavigationSpringSpec,
+                            ),
+                            modifier = Modifier.fillMaxSize()
+                                .then(if (backdrop != null) Modifier.layerBackdrop(backdrop) else Modifier)
+                                .background(colors.background),
+                            key = { TabRoutes[it].key },
                         ) { page ->
                             TabPage(
                                 page = page,
                                 route = TabRoutes[page],
                                 scrollPositions = scrollPositions,
-                                chromeState = chromeState,
+                                chromeState = tabChrome[page],
+                                catalogQuery = catalogQuery,
                                 uiMode = uiMode,
                                 onUiModeChange = { uiMode = it },
                                 dark = dark,
@@ -254,22 +261,42 @@ private fun DesignKitApp(
                                 onOpenAbout = { navigator.push(DkRoute.About) },
                             )
                         }
-                    }
-                }
 
-                if (!navigator.canGoBack) {
-                    DkBottomBar(
-                        items = navItems,
-                        selectedIndex = pagerState.currentPage,
-                        pageOffset = pagerState.currentPage + pagerState.currentPageOffsetFraction,
-                        onSelect = ::goToTab,
-                        glass = glass,
-                        modifier = Modifier.align(Alignment.BottomCenter),
-                    )
+                        CompositionLocalProvider(
+                            LocalDkBackdrop provides backdrop,
+                            LocalDkBottomBarVisible provides (chromeState.bottomBarVisible && !WindowInsets.isImeVisible),
+                        ) {
+                            PagerDock(
+                                pagerState, requestedTab, navItems, ::goToTab, glass,
+                                Modifier.align(Alignment.BottomCenter),
+                            )
+                        }
+                    }
                 }
             }
         }
     }
+}
+
+// Only this small scope reads the fractional position on every swipe frame.
+// A tap animates directly to its destination, skipping intermediate tab selections.
+@Composable
+private fun PagerDock(
+    pager: PagerState,
+    requested: Int?,
+    items: List<DkNavItem>,
+    onSelect: (Int) -> Unit,
+    glass: Boolean,
+    modifier: Modifier,
+) {
+    DkBottomBar(
+        items = items,
+        selectedIndex = requested ?: pager.currentPage,
+        pageOffset = requested?.toFloat() ?: (pager.currentPage + pager.currentPageOffsetFraction),
+        onSelect = onSelect,
+        glass = glass,
+        modifier = modifier,
+    )
 }
 
 @Composable
@@ -278,6 +305,7 @@ private fun TabPage(
     route: DkRoute,
     scrollPositions: DkScrollPositions,
     chromeState: DkChromeState,
+    catalogQuery: MutableState<String>,
     uiMode: DkUiMode,
     onUiModeChange: (DkUiMode) -> Unit,
     dark: Boolean,
@@ -301,18 +329,14 @@ private fun TabPage(
         2 -> stringResource(R.string.title_settings)
         else -> stringResource(R.string.title_about)
     }
-    val subtitle = when (page) {
-        0 -> stringResource(R.string.subtitle_home)
-        1 -> stringResource(R.string.subtitle_catalog)
-        2 -> stringResource(R.string.subtitle_settings)
-        else -> stringResource(R.string.subtitle_about)
-    }
-    val listState = rememberRouteListState(routeKey(route), scrollPositions)
+    val listState = rememberRouteListState(route.key, scrollPositions)
 
     if (route == DkRoute.Catalog) {
         CatalogPagerScreen(
             title = title,
-            subtitle = subtitle,
+            subtitle = "",
+            query = catalogQuery.value,
+            onQueryChange = { catalogQuery.value = it },
             listState = listState,
             chromeState = chromeState,
             onOpenComponent = onOpenComponent,
@@ -322,13 +346,25 @@ private fun TabPage(
 
     DkScreen(
         title = title,
-        subtitle = subtitle,
         listState = listState,
         chromeState = chromeState,
-        contentBottomPadding = 120.dp,
+        actions = if (route == DkRoute.Home) {
+            {
+                DkIconButton(
+                    imageVector = DkIcons.palette,
+                    contentDescription = stringResource(R.string.row_theme_title),
+                    onClick = onOpenSettings,
+                    tint = dkColors().onBackground,
+                )
+            }
+        } else null,
     ) {
         when (route) {
             DkRoute.Home -> HomeScreen(
+                dark = dark,
+                onDarkChange = onDarkChange,
+                glassBar = glassBar,
+                onGlassBarChange = onGlassBarChange,
                 onOpenCatalog = onOpenCatalog,
                 onOpenSettings = onOpenSettings,
             )
@@ -366,19 +402,13 @@ private fun SecondaryPage(
         is DkRoute.Component -> component?.name ?: stringResource(R.string.title_component)
         else -> stringResource(R.string.title_component)
     }
-    val subtitle = when (route) {
-        DkRoute.About -> stringResource(R.string.subtitle_about)
-        else -> stringResource(R.string.subtitle_component)
-    }
-    val listState = rememberRouteListState(routeKey(route), scrollPositions)
+    val listState = rememberRouteListState("detail:${route.key}", scrollPositions)
 
     DkScreen(
         title = title,
-        subtitle = subtitle,
         onBack = onBack,
         backContentDescription = stringResource(R.string.back),
         listState = listState,
-        contentBottomPadding = 0.dp,
     ) {
         when (route) {
             DkRoute.About -> AboutScreen()

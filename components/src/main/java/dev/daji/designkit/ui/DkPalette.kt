@@ -36,6 +36,10 @@ data class DkColors(
     val error: Color,
     val onError: Color,
     val isDark: Boolean,
+    val positiveContainer: Color = if (isDark) Color(0xFF1A3825) else Color(0xFFDFFAE4),
+    val onPositiveContainer: Color = if (isDark) Color(0xFFB8E8C5) else Color(0xFF164A29),
+    val positiveDecoration: Color = Color(0xFF36D167),
+    val positive: Color = if (isDark) Color(0xFF84DDA1) else Color(0xFF187C48),
 )
 
 @Composable
@@ -44,9 +48,9 @@ fun dkColors(): DkColors = when (LocalDkUiMode.current) {
     DkUiMode.Material -> {
         val scheme = MaterialTheme.colorScheme
         DkColors(
-            background = scheme.background,
+            background = scheme.surfaceContainer,
             surface = scheme.surface,
-            surfaceContainer = scheme.surfaceContainer,
+            surfaceContainer = scheme.surfaceBright,
             surfaceContainerHigh = scheme.surfaceContainerHigh,
             onBackground = scheme.onBackground,
             onSurface = scheme.onSurface,
@@ -67,7 +71,8 @@ fun dkColors(): DkColors = when (LocalDkUiMode.current) {
     DkUiMode.Miuix -> {
         val scheme = MiuixTheme.colorScheme
         DkColors(
-            background = scheme.background,
+            // SukiSU places the white cards on the Miuix scaffold surface.
+            background = scheme.surface,
             surface = scheme.surface,
             surfaceContainer = scheme.surfaceContainer,
             surfaceContainerHigh = scheme.surfaceContainerHigh,

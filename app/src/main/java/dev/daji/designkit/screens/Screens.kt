@@ -1,132 +1,73 @@
 package dev.daji.designkit.screens
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import dev.daji.designkit.BuildConfig
 import dev.daji.designkit.R
 import dev.daji.designkit.core.theme.DkKeyColors
 import dev.daji.designkit.core.theme.DkPaletteStyle
 import dev.daji.designkit.core.theme.DkUiMode
 import dev.daji.designkit.ui.DkArrowRow
+import dev.daji.designkit.ui.DkButton
+import dev.daji.designkit.ui.DkButtonVariant
 import dev.daji.designkit.ui.DkCard
 import dev.daji.designkit.ui.DkColorSwatches
 import dev.daji.designkit.ui.DkDivider
+import dev.daji.designkit.ui.DkDropdown
+import dev.daji.designkit.ui.DkGroupItem
 import dev.daji.designkit.ui.DkIcon
 import dev.daji.designkit.ui.DkIcons
+import dev.daji.designkit.ui.DkRadius
 import dev.daji.designkit.ui.DkRow
 import dev.daji.designkit.ui.DkSection
 import dev.daji.designkit.ui.DkSegmented
+import dev.daji.designkit.ui.DkSize
 import dev.daji.designkit.ui.DkSpacing
 import dev.daji.designkit.ui.DkStatusTag
 import dev.daji.designkit.ui.DkSwitchRow
 import dev.daji.designkit.ui.DkText
 import dev.daji.designkit.ui.DkTextStyle
 import dev.daji.designkit.ui.dkColors
+import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
 
 @Composable
-fun HomeScreen(
-    onOpenCatalog: () -> Unit,
-    onOpenSettings: () -> Unit,
+internal fun AppearanceSwitches(
+    dark: Boolean,
+    onDarkChange: (Boolean) -> Unit,
+    glassBar: Boolean,
+    onGlassBarChange: (Boolean) -> Unit,
+    count: Int = 2,
 ) {
-    val colors = dkColors()
-
-    DkCard(
-        containerColor = colors.primaryContainer,
-        contentPadding = PaddingValues(DkSpacing.xl),
-    ) {
-        DkText(
-            text = stringResource(R.string.home_hero_title),
-            style = DkTextStyle.Headline,
-            color = colors.onPrimaryContainer,
+    DkGroupItem(0, count) {
+        DkSwitchRow(
+            title = stringResource(R.string.settings_dark_mode),
+            leadingIcon = DkIcons.night,
+            checked = dark,
+            onCheckedChange = onDarkChange,
         )
-        Spacer(modifier = Modifier.height(DkSpacing.sm))
-        DkText(
-            text = stringResource(R.string.home_hero_desc),
-            style = DkTextStyle.Body,
-            color = colors.onPrimaryContainer.copy(alpha = 0.85f),
+    }
+    val supported = isRuntimeShaderSupported()
+    DkGroupItem(1, count) {
+        DkSwitchRow(
+            title = stringResource(R.string.settings_glass_bar),
+            summary = if (supported) null else stringResource(R.string.settings_glass_unavailable),
+            leadingIcon = DkIcons.dock,
+            checked = glassBar && supported,
+            onCheckedChange = onGlassBarChange,
+            enabled = supported,
         )
-        Spacer(modifier = Modifier.height(DkSpacing.lg))
-        Row(horizontalArrangement = Arrangement.spacedBy(DkSpacing.sm)) {
-            DkStatusTag(text = stringResource(R.string.home_tag_styles), color = colors.onPrimaryContainer)
-            DkStatusTag(text = stringResource(R.string.home_tag_codebase), color = colors.onPrimaryContainer)
-        }
     }
-
-    Spacer(modifier = Modifier.height(DkSpacing.md))
-    Row(horizontalArrangement = Arrangement.spacedBy(DkSpacing.md)) {
-        StatCard(value = "12+", label = stringResource(R.string.stats_components), modifier = Modifier.weight(1f))
-        StatCard(value = "7", label = stringResource(R.string.stats_color_modes), modifier = Modifier.weight(1f))
-    }
-    Spacer(modifier = Modifier.height(DkSpacing.sm))
-    Row(horizontalArrangement = Arrangement.spacedBy(DkSpacing.md)) {
-        StatCard(value = "10", label = stringResource(R.string.stats_palette_styles), modifier = Modifier.weight(1f))
-        StatCard(value = "24dp", label = stringResource(R.string.stats_card_radius), modifier = Modifier.weight(1f))
-    }
-
-    DkSection(title = stringResource(R.string.section_whats_inside)) {
-        DkCard(contentPadding = PaddingValues(0.dp)) {
-            InfoRow(
-                title = stringResource(R.string.row_dual_title),
-                summary = stringResource(R.string.row_dual_summary),
-                tag = stringResource(R.string.tag_built_in),
-            )
-            DkDivider()
-            InfoRow(
-                title = stringResource(R.string.row_tokens_title),
-                summary = stringResource(R.string.row_tokens_summary),
-                tag = stringResource(R.string.tag_tokens),
-            )
-            DkDivider()
-            InfoRow(
-                title = stringResource(R.string.row_library_title),
-                summary = stringResource(R.string.row_library_summary),
-                tag = stringResource(R.string.tag_dk),
-            )
-        }
-    }
-
-    DkSection(title = stringResource(R.string.section_quick_actions)) {
-        DkCard(contentPadding = PaddingValues(0.dp)) {
-            DkArrowRow(
-                title = stringResource(R.string.row_gallery_title),
-                summary = stringResource(R.string.row_gallery_summary),
-                leadingIcon = DkIcons.catalog,
-                onClick = onOpenCatalog,
-            )
-            DkDivider()
-            DkArrowRow(
-                title = stringResource(R.string.row_theme_title),
-                summary = stringResource(R.string.row_theme_summary),
-                leadingIcon = DkIcons.settings,
-                onClick = onOpenSettings,
-            )
-        }
-    }
-}
-
-@Composable
-private fun StatCard(value: String, label: String, modifier: Modifier) {
-    val colors = dkColors()
-    DkCard(modifier = modifier, contentPadding = PaddingValues(DkSpacing.lg)) {
-        DkText(text = value, style = DkTextStyle.Title, color = colors.primary)
-        DkText(text = label, style = DkTextStyle.Caption, color = colors.onSurfaceVariant, maxLines = 1)
-    }
-}
-
-@Composable
-private fun InfoRow(title: String, summary: String, tag: String) {
-    DkRow(
-        title = title,
-        summary = summary,
-        trailing = { DkStatusTag(text = tag) },
-    )
 }
 
 @Composable
@@ -151,90 +92,70 @@ fun SettingsScreen(
         "zh-CN" to stringResource(R.string.language_chinese),
     )
 
+    DkCard {
+        DkText(text = stringResource(R.string.settings_ui_style), style = DkTextStyle.Subtitle)
+        Spacer(Modifier.height(DkSpacing.md))
+        DkSegmented(
+            options = DkUiMode.entries,
+            selected = uiMode,
+            onSelect = onUiModeChange,
+            label = { if (it == DkUiMode.Material) "Material 3" else "Miuix" },
+        )
+    }
+    Spacer(Modifier.height(DkSpacing.md))
+    AppearanceSwitches(dark, onDarkChange, glassBar, onGlassBarChange)
     DkSection(title = stringResource(R.string.settings_section_appearance)) {
         DkCard {
-            DkText(text = stringResource(R.string.settings_ui_style), style = DkTextStyle.Label)
-            Spacer(modifier = Modifier.height(DkSpacing.sm))
-            DkSegmented(
-                options = DkUiMode.entries,
-                selected = uiMode,
-                onSelect = onUiModeChange,
-                label = {
-                    when (it) {
-                        DkUiMode.Material -> "Material"
-                        DkUiMode.Miuix -> "Miuix"
-                    }
-                },
-            )
-            Spacer(modifier = Modifier.height(DkSpacing.md))
-            DkText(
-                text = stringResource(R.string.settings_ui_style_desc),
-                style = DkTextStyle.Caption,
-                color = colors.onSurfaceVariant,
-            )
-        }
-
-        DkCard(contentPadding = PaddingValues(0.dp)) {
-            DkSwitchRow(
-                title = stringResource(R.string.settings_dark_mode),
-                summary = stringResource(R.string.settings_dark_mode_summary),
-                checked = dark,
-                onCheckedChange = onDarkChange,
-            )
-        }
-
-        DkCard(contentPadding = PaddingValues(0.dp)) {
-            DkSwitchRow(
-                title = stringResource(R.string.settings_glass_bar),
-                summary = stringResource(R.string.settings_glass_bar_summary),
-                checked = glassBar,
-                onCheckedChange = onGlassBarChange,
-            )
-        }
-
-        DkCard {
-            DkText(text = stringResource(R.string.settings_seed_colour), style = DkTextStyle.Label)
-            Spacer(modifier = Modifier.height(DkSpacing.md))
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                DkText(
+                    text = stringResource(R.string.settings_seed_colour),
+                    modifier = Modifier.weight(1f),
+                    style = DkTextStyle.Subtitle,
+                )
+                DkButton(
+                    text = stringResource(R.string.settings_reset),
+                    variant = DkButtonVariant.Text,
+                    enabled = keyColor != 0 || paletteStyle != DkPaletteStyle.TonalSpot,
+                    onClick = {
+                        onKeyColorChange(0)
+                        onPaletteStyleChange(DkPaletteStyle.TonalSpot)
+                    },
+                )
+            }
             DkColorSwatches(
                 colorsList = DkKeyColors,
                 selected = keyColor,
                 onSelect = onKeyColorChange,
             )
-            Spacer(modifier = Modifier.height(DkSpacing.md))
+            Spacer(Modifier.height(DkSpacing.sm))
             DkText(
-                text = stringResource(R.string.settings_seed_desc),
+                text = stringResource(
+                    if (uiMode == DkUiMode.Miuix && keyColor == 0) R.string.settings_native
+                    else R.string.settings_seed_desc,
+                ),
                 style = DkTextStyle.Caption,
                 color = colors.onSurfaceVariant,
             )
         }
-
-        DkCard {
-            DkText(text = stringResource(R.string.settings_palette_style), style = DkTextStyle.Label)
-            Spacer(modifier = Modifier.height(DkSpacing.sm))
-            val styles = listOf(
-                DkPaletteStyle.TonalSpot,
-                DkPaletteStyle.Vibrant,
-                DkPaletteStyle.Expressive,
-                DkPaletteStyle.Rainbow,
-            )
-            DkSegmented(
-                options = styles,
-                selected = if (paletteStyle in styles) paletteStyle else DkPaletteStyle.TonalSpot,
-                onSelect = onPaletteStyleChange,
-                label = { it.name },
-            )
-        }
+        DkDropdown(
+            label = stringResource(R.string.settings_palette_style),
+            selected = paletteStyle.name,
+            options = DkPaletteStyle.entries.map { it.name },
+            onSelect = {
+                if (keyColor == 0) onKeyColorChange(DkKeyColors.first())
+                onPaletteStyleChange(DkPaletteStyle.valueOf(it))
+            },
+        )
     }
-
     DkSection(title = stringResource(R.string.settings_section_tokens)) {
         DkCard(contentPadding = PaddingValues(0.dp)) {
-            TokenRow(stringResource(R.string.token_page_gutter), "24dp")
+            TokenRow(stringResource(R.string.token_page_gutter), "${DkSpacing.page.value.toInt()} dp")
             DkDivider()
-            TokenRow(stringResource(R.string.token_card_radius), "24dp")
+            TokenRow(stringResource(R.string.token_card_radius), "${DkRadius.lg.value.toInt()} dp")
             DkDivider()
-            TokenRow(stringResource(R.string.token_spacing_step), "4dp")
+            TokenRow(stringResource(R.string.token_spacing_step), "${DkSpacing.xs.value.toInt()} dp")
             DkDivider()
-            TokenRow(stringResource(R.string.token_touch_target), "48dp")
+            TokenRow(stringResource(R.string.token_touch_target), "${DkSize.minTouchTarget.value.toInt()} dp")
         }
     }
 
@@ -245,7 +166,7 @@ fun SettingsScreen(
             DkSegmented(
                 options = listOf("en", "zh-CN"),
                 selected = if (languageTag == "zh-CN") "zh-CN" else "en",
-                onSelect = onLanguageChange,
+                onSelect = { if (it != languageTag) onLanguageChange(it) },
                 label = { languageLabels.getValue(it) },
             )
             Spacer(modifier = Modifier.height(DkSpacing.sm))
@@ -290,13 +211,13 @@ fun AboutScreen() {
         contentPadding = PaddingValues(DkSpacing.xl),
     ) {
         DkText(
-            text = "DesignKit",
+            text = stringResource(R.string.app_name),
             style = DkTextStyle.Headline,
             color = colors.onPrimaryContainer,
         )
         Spacer(modifier = Modifier.height(DkSpacing.xs))
         DkText(
-            text = stringResource(R.string.about_version),
+            text = stringResource(R.string.about_version, BuildConfig.VERSION_NAME),
             style = DkTextStyle.Caption,
             color = colors.onPrimaryContainer.copy(alpha = 0.7f),
         )
@@ -307,7 +228,10 @@ fun AboutScreen() {
             color = colors.onPrimaryContainer,
         )
         Spacer(modifier = Modifier.height(DkSpacing.md))
-        Row(horizontalArrangement = Arrangement.spacedBy(DkSpacing.sm)) {
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(DkSpacing.sm),
+            verticalArrangement = Arrangement.spacedBy(DkSpacing.xs),
+        ) {
             DkStatusTag(text = "Material 3", color = colors.onPrimaryContainer)
             DkStatusTag(text = "Miuix", color = colors.onPrimaryContainer)
         }
@@ -319,7 +243,7 @@ fun AboutScreen() {
             DkDivider()
             TechRow("Material 3 Expressive", stringResource(R.string.role_design_a))
             DkDivider()
-            TechRow("Miuix 0.9.5", stringResource(R.string.role_design_b))
+            TechRow("Miuix", stringResource(R.string.role_design_b))
             DkDivider()
             TechRow("Material Color Utilities", stringResource(R.string.role_palette))
         }

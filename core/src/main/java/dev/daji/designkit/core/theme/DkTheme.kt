@@ -130,7 +130,7 @@ val LocalDkDark = staticCompositionLocalOf { false }
 /** Seed used when neither the wallpaper nor a user colour is available. */
 val FallbackSeedColor = Color(0xFFFF9CA8)
 
-/** The 14 default seed colours offered by the reference manager, brand pink first. */
+/** The 15 default seed colours offered by the reference manager, brand pink first. */
 val DkKeyColors: List<Int> = listOf(
     0xFFFF9CA8, 0xFFF44336, 0xFFE91E63, 0xFF9C27B0, 0xFF673AB7, 0xFF3F51B5, 0xFF2196F3,
     0xFF00BCD4, 0xFF009688, 0xFF4FAF50, 0xFFFFEB3B, 0xFFFFC107, 0xFFFF9800, 0xFF795548,
@@ -214,12 +214,10 @@ private fun DkMiuixTheme(
     val controller = remember(config.colorMode, config.paletteStyle, config.colorSpec, dark, seed) {
         ThemeController(
             colorSchemeMode = when (config.colorMode) {
-                // Miuix only honours a caller-supplied key colour on the Monet paths; its
-                // Light/Dark modes fall back to the platform palette. Mapping every mode onto
-                // the Monet variants is what makes one seed drive both design languages.
-                DkColorMode.SYSTEM -> ColorSchemeMode.MonetSystem
-                DkColorMode.LIGHT -> ColorSchemeMode.MonetLight
-                DkColorMode.DARK -> ColorSchemeMode.MonetDark
+                // Preserve Miuix's native neutral surfaces until the user selects a seed.
+                DkColorMode.SYSTEM -> if (seed == null) ColorSchemeMode.System else ColorSchemeMode.MonetSystem
+                DkColorMode.LIGHT -> if (seed == null) ColorSchemeMode.Light else ColorSchemeMode.MonetLight
+                DkColorMode.DARK -> if (seed == null) ColorSchemeMode.Dark else ColorSchemeMode.MonetDark
                 DkColorMode.MONET_SYSTEM -> ColorSchemeMode.MonetSystem
                 DkColorMode.MONET_LIGHT -> ColorSchemeMode.MonetLight
                 DkColorMode.MONET_DARK, DkColorMode.DARK_AMOLED -> ColorSchemeMode.MonetDark
