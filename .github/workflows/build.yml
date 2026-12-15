@@ -47,14 +47,37 @@ jobs:
         with:
           cache-disabled: true
 
-      - name: Assemble
+      - name: Assemble and run state tests
         shell: bash
-        run: ./gradlew :app:assembleDebug --no-daemon --stacktrace
+        run: ./gradlew :app:assembleDebug :app:testDebugUnitTest --no-daemon --stacktrace
+
+      - uses: actions/setup-python@v5
+        if: runner.os == 'Linux'
+        with:
+          python-version: '3.12'
+
+      - name: Verify catalog, API, locale keys and Kotlin examples
+        if: runner.os == 'Linux'
+        run: python scripts/verify.py --compile
+
+      - name: Lint and assemble reusable libraries
+        if: runner.os == 'Linux'
+        run: ./gradlew lintDebug :core:assembleRelease :components:assembleRelease :app:assembleDebugAndroidTest
+
+      - name: Upload libraries
+        if: runner.os == 'Linux'
+        uses: actions/upload-artifact@v4
+        with:
+          name: designkit-libraries
+          path: |
+            core/build/outputs/aar/*-release.aar
+            components/build/outputs/aar/*-release.aar
+            api/designkit.json
+          if-no-files-found: error
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: designkit-${{ matrix.os }}
           path: app/build/outputs/apk/debug/app-debug.apk
-          if-no-files-found: ignore
-
+          if-no-files-found: error
