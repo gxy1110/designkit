@@ -121,7 +121,7 @@ fun DkCard(
             cornerRadius = cornerRadius,
             insideMargin = PaddingValues(0.dp),
             colors = MiuixCardDefaults.defaultColors(color = background),
-            pressFeedbackType = when (press) {
+            pressFeedbackType = when (if (dev.daji.designkit.core.theme.LocalDkThemeConfig.current.reducedMotion) DkCardPress.Default else press) {
                 DkCardPress.Default -> PressFeedbackType.None
                 DkCardPress.Tilt -> PressFeedbackType.Tilt
                 DkCardPress.Sink -> PressFeedbackType.Sink
@@ -338,7 +338,7 @@ fun DkSlider(
     val state = remember(valueRange, steps) { SliderState(value, steps, valueRange) }
     state.value = value
     val interaction = remember { MutableInteractionSource() }
-    val activeColor = if (enabled) colors.primary else colors.onSurface.copy(alpha = 0.38f)
+    val activeColor = if (enabled) colors.primary else colors.onSurface.copy(alpha = DkOpacity.Disabled)
     val inactiveColor = if (enabled) colors.primary.copy(alpha = 0.2f) else colors.onSurface.copy(alpha = 0.12f)
     val thumbSize = 24.dp
 

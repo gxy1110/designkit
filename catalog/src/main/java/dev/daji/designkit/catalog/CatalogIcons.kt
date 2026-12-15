@@ -47,5 +47,34 @@ private val componentIcons by lazy {
     }
 }
 
-internal fun catalogIcon(id: String): ImageVector =
-    if (id == "search-bar") DkIcons.search else componentIcons[id] ?: DkIcons.catalog
+internal fun catalogIcon(id: String): ImageVector = when (id) {
+    "search-bar" -> DkIcons.search
+    "checkbox" -> DkIcons.check
+    "checkbox-row" -> DkIcons.catalog
+    "radio-button" -> DkIcons.check
+    "radio-row" -> DkIcons.catalog
+    "filter-chip" -> DkIcons.search
+    "chip-group" -> DkIcons.check
+    "multi-select" -> DkIcons.catalog
+    "form-field" -> DkIcons.person
+    "password-field" -> DkIcons.person
+    "number-field" -> DkIcons.person
+    "text-area" -> DkIcons.person
+    "color-picker" -> DkIcons.palette
+    "progress-bar" -> DkIcons.about
+    "loading-indicator" -> DkIcons.about
+    "skeleton" -> DkIcons.about
+    "badge" -> DkIcons.favorite
+    "banner" -> DkIcons.about
+    "warning-card" -> DkIcons.warning
+    "result-state" -> DkIcons.about
+    "error-state" -> DkIcons.warning
+    "snackbar" -> DkIcons.about
+    "expandable-card" -> DkIcons.home
+    "avatar" -> DkIcons.person
+    "navigation-rail" -> DkIcons.dock
+    "bottom-action-bar" -> DkIcons.dock
+    "floating-action-button" -> DkIcons.star
+    "menu" -> DkIcons.catalog
+    else -> componentIcons[id] ?: DkIcons.catalog
+}

@@ -29,7 +29,7 @@ class DkScrollPositions internal constructor(
                 if (parts.size == 3) {
                     val index = parts[1].toIntOrNull() ?: return@forEach
                     val offset = parts[2].toIntOrNull() ?: return@forEach
-                    positions[parts[0]] = index to offset
+                    if (parts[0].isNotBlank() && index >= 0 && offset >= 0) positions[parts[0]] = index to offset
                 }
             }
             return DkScrollPositions(positions)

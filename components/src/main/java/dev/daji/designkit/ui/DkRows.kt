@@ -16,6 +16,7 @@ import androidx.compose.material3.ListItemDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
@@ -148,13 +149,15 @@ fun DkArrowRow(
     modifier: Modifier = Modifier,
     summary: String? = null,
     leadingIcon: ImageVector? = null,
+    enabled: Boolean = true,
 ) {
     DkRow(
         title = title,
-        modifier = modifier,
+        modifier = if (enabled) modifier else modifier.alpha(DkOpacity.Disabled)
+            .semantics(mergeDescendants = true) { disabled() },
         summary = summary,
         leadingIcon = leadingIcon,
-        onClick = onClick,
+        onClick = if (enabled) onClick else null,
     )
 }
 

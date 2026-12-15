@@ -117,8 +117,9 @@ data class DkThemeConfig(
     val keyColor: Int = 0,
     val paletteStyle: DkPaletteStyle = DkPaletteStyle.TonalSpot,
     val colorSpec: ColorSpec.SpecVersion = ColorSpec.SpecVersion.SPEC_2025,
-    /** Render Monet palettes on a pure black background in dark mode (Miuix only for now). */
+    /** Use a pure black page in dark mode, including wallpaper palettes. */
     val pureBlack: Boolean = false,
+    val reducedMotion: Boolean = false,
 )
 
 val LocalDkUiMode = staticCompositionLocalOf { DkUiMode.Material }
@@ -257,14 +258,14 @@ private fun rememberDkColorScheme(
     dark: Boolean,
 ): ColorScheme {
     val seed = resolveMaterialSeed(context, config, dark)
-    return remember(seed, dark, config.paletteStyle, config.colorSpec, config.colorMode.isAmoled) {
+    return remember(seed, dark, config.paletteStyle, config.colorSpec, (config.colorMode.isAmoled || (config.pureBlack && dark))) {
         val scheme = createDynamicScheme(
             seedColor = seed,
             isDark = dark,
             style = config.paletteStyle,
             specVersion = config.colorSpec.effectiveFor(config.paletteStyle),
         )
-        scheme.toColorScheme(amoled = config.colorMode.isAmoled)
+        scheme.toColorScheme(amoled = (config.colorMode.isAmoled || (config.pureBlack && dark)))
     }
 }
 

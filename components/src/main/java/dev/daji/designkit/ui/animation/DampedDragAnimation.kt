@@ -24,6 +24,7 @@ class DampedDragAnimation(
     val visibilityThreshold: Float,
     val initialScale: Float,
     val pressedScale: Float,
+    private val reducedMotion: Boolean = false,
     val canDrag: (Offset) -> Boolean = { true },
     val onDragStarted: DampedDragAnimation.(position: Offset) -> Unit,
     val onDragStopped: DampedDragAnimation.() -> Unit,
@@ -98,6 +99,7 @@ class DampedDragAnimation(
     }
 
     fun press() {
+        if (reducedMotion) return
         releaseJob?.cancel()
         pressJob?.cancel()
         pressJob = animationScope.launch {
@@ -108,6 +110,7 @@ class DampedDragAnimation(
     }
 
     fun release() {
+        if (reducedMotion) return
         releaseJob?.cancel()
         releaseJob = animationScope.launch {
             withFrameNanos { }
@@ -122,7 +125,8 @@ class DampedDragAnimation(
     fun updateValue(value: Float) {
         val targetValue = value.coerceIn(valueRange)
         animationScope.launch(start = CoroutineStart.UNDISPATCHED) {
-            valueAnimation.animateTo(targetValue, valueAnimationSpec)
+            if (reducedMotion) valueAnimation.snapTo(targetValue)
+            else valueAnimation.animateTo(targetValue, valueAnimationSpec)
         }
     }
 

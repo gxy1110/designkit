@@ -45,7 +45,6 @@
     <string name="settings_about_summary">Version, credits and license</string>
 
     <string name="settings_language">Language</string>
-    <string name="settings_language_summary">Interface language, applied immediately</string>
     <string name="language_english">English</string>
     <string name="language_chinese">中文</string>
 
@@ -66,6 +65,32 @@
     <string name="mode_light">Light</string>
     <string name="mode_dark">Dark</string>
     <string name="settings_glass_unavailable">This device uses a solid navigation bar.</string>
-    <string name="settings_reset">Reset</string>
     <string name="settings_native">Using Miuix colors. Pick a color to customize both styles.</string>
+    <string name="settings_read_error">Could not read preferences. Using defaults.</string>
+    <string name="settings_write_error">Unable to save settings</string>
+    <string name="examples">Sample screens</string>
+    <string name="follow_system">System</string>
+    <string name="black">Pure black</string>
+    <string name="black_hint">Use black surfaces in dark mode</string>
+    <string name="motion">Reduce motion</string>
+    <string name="motion_hint">Simplify page transitions and navigation effects</string>
+    <string name="wallpaper">Wallpaper colors</string>
+    <string name="wallpaper_hint">Requires Android 12 or later</string>
+    <string name="reset_appearance">Reset appearance</string>
+    <string name="typography">Typography</string>
+    <string name="sample_list">Search and filter</string>
+    <string name="sample_form">Edit profile</string>
+    <string name="sample_detail">Project overview</string>
+    <string name="sample_save">Save</string>
+    <string name="sample_name">Display name</string>
+    <string name="sample_saved">Saved in this demo</string>
+    <string name="sample_note">Notes</string>
+    <string name="sample_error">Enter at least two characters</string>
+    <string name="sample_all">All</string>
+    <string name="sample_progress">Milestone progress</string>
+    <string name="sample_details">Release checklist</string>
+    <string name="sample_tip">Try different themes and font sizes.</string>
+    <string name="sample_clear">Clear search</string>
+    <string name="sample_search">Search by component name</string>
+    <string name="sample_empty">No results</string>
 </resources>

@@ -2,6 +2,8 @@ package dev.daji.designkit.ui
 
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
@@ -213,6 +215,8 @@ private fun symbol(name: String, svg: String) =
 
 /** Shared navigation and appearance symbols. */
 object DkIcons {
+    val expand = Icons.Filled.KeyboardArrowDown
+    val collapse = Icons.Filled.KeyboardArrowUp
     val home = Icons.Filled.Home
     val catalog = symbol(
         "Components",

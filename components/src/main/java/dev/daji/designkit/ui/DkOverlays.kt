@@ -9,24 +9,18 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
@@ -39,6 +33,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
@@ -57,12 +54,12 @@ fun DkDropdown(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
 ) {
-    var expanded by remember { mutableStateOf(false) }
+    var expanded by remember(enabled) { mutableStateOf(false) }
     val colors = dkColors()
 
     Column(modifier = modifier.fillMaxWidth()) {
         DkCard(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().semantics(mergeDescendants = true) { if (!enabled) disabled() },
             onClick = if (enabled) ({ expanded = !expanded }) else null,
             contentPadding = PaddingValues(DkSpacing.lg),
         ) {
@@ -90,7 +87,7 @@ fun DkDropdown(
         }
 
         AnimatedVisibility(
-            visible = expanded,
+            visible = expanded && enabled,
             enter = expandVertically() + fadeIn(),
             exit = shrinkVertically() + fadeOut(),
         ) {
@@ -103,13 +100,14 @@ fun DkDropdown(
                 options.forEachIndexed { index, option ->
                     DkRow(
                         title = option,
+                        modifier = Modifier.semantics { this.selected = option == selected; if (!enabled) disabled() },
                         trailing = if (option == selected) {
                             { DkIcon(imageVector = DkIcons.check, tint = colors.primary) }
                         } else {
                             null
                         },
                         onClick = {
-                            onSelect(option)
+                            if (enabled && expanded) onSelect(option)
                             expanded = false
                         },
                         showArrow = false,
@@ -132,14 +130,14 @@ fun DkSearchableDropdown(
     options: List<String>,
     onSelect: (String) -> Unit,
     modifier: Modifier = Modifier,
-    placeholder: String = "Search",
-    clearContentDescription: String = "Clear",
-    emptyText: String = "No match",
+    placeholder: String = stringResource(R.string.dk_search),
+    clearContentDescription: String = stringResource(R.string.dk_clear),
+    emptyText: String = stringResource(R.string.dk_empty),
     enabled: Boolean = true,
     maxVisibleOptions: Int = 6,
 ) {
-    var expanded by remember { mutableStateOf(false) }
-    var query by remember { mutableStateOf("") }
+    var expanded by remember(enabled) { mutableStateOf(false) }
+    var query by remember(enabled) { mutableStateOf("") }
     val colors = dkColors()
 
     val filtered = remember(query, options) {
@@ -153,7 +151,7 @@ fun DkSearchableDropdown(
 
     Column(modifier = modifier.fillMaxWidth()) {
         DkCard(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().semantics(mergeDescendants = true) { if (!enabled) disabled() },
             onClick = if (enabled) {
                 ({
                     expanded = !expanded
@@ -188,7 +186,7 @@ fun DkSearchableDropdown(
         }
 
         AnimatedVisibility(
-            visible = expanded,
+            visible = expanded && enabled,
             enter = expandVertically() + fadeIn(),
             exit = shrinkVertically() + fadeOut(),
         ) {
@@ -230,6 +228,7 @@ fun DkSearchableDropdown(
                         itemsIndexed(filtered) { index, option ->
                             DkRow(
                                 title = option,
+                                modifier = Modifier.semantics { this.selected = option == selected; if (!enabled) disabled() },
                                 trailing = if (option == selected) {
                                     { DkIcon(imageVector = DkIcons.check, tint = colors.primary) }
                                 } else {
@@ -237,7 +236,7 @@ fun DkSearchableDropdown(
                                 },
                                 showArrow = false,
                                 onClick = {
-                                    onSelect(option)
+                                    if (enabled && expanded) onSelect(option)
                                     expanded = false
                                     query = ""
                                 },
@@ -273,20 +272,29 @@ fun DkBottomSheet(
             decorFitsSystemWindows = false,
         ),
     ) {
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(Color.Black.copy(alpha = 0.45f))
-                .clickable(onClick = onDismiss),
-        ) {
+        val closeLabel = stringResource(R.string.dk_close)
+        Box(Modifier.fillMaxSize()) {
+            Box(
+                Modifier.matchParentSize().background(Color.Black.copy(alpha = DkOpacity.Scrim))
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() }, indication = null,
+                        onClickLabel = stringResource(R.string.dk_close), onClick = onDismiss,
+                    ).semantics { contentDescription = closeLabel },
+            )
             Column(
                 modifier = modifier
                     .align(Alignment.BottomCenter)
+                    .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top))
+                    .imePadding()
+                    .widthIn(max = DkLayout.contentMaxWidth)
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(topStart = DkRadius.xl, topEnd = DkRadius.xl))
                     .background(colors.surfaceContainerHigh)
-                    .clickable(onClick = {})
+                    .pointerInput(Unit) {
+                        detectTapGestures { }
+                    }
                     .navigationBarsPadding()
+                    .verticalScroll(rememberScrollState())
                     .padding(horizontal = DkSpacing.page, vertical = DkSpacing.xl),
             ) {
                 Box(
@@ -317,13 +325,14 @@ fun DkTabRow(
     val colors = dkColors()
 
     Column(modifier = modifier.fillMaxWidth()) {
-        Row(modifier = Modifier.fillMaxWidth()) {
+        Row(modifier = Modifier.fillMaxWidth().selectableGroup()) {
             tabs.forEachIndexed { index, tab ->
                 val selected = index == selectedIndex
                 Column(
                     modifier = Modifier
                         .weight(1f)
-                        .clickable { onSelect(index) }
+                        .heightIn(min = DkSize.minTouchTarget)
+                        .selectable(selected, role = Role.Tab) { onSelect(index) }
                         .padding(vertical = DkSpacing.md),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
@@ -331,7 +340,7 @@ fun DkTabRow(
                         text = tab,
                         style = DkTextStyle.Label,
                         color = if (selected) colors.primary else colors.onSurfaceVariant,
-                        maxLines = 1,
+                        maxLines = 2, overflow = TextOverflow.Ellipsis,
                     )
                     Spacer(modifier = Modifier.height(6.dp))
                     val indicatorWidth by animateDpAsState(

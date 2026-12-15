@@ -33,6 +33,7 @@ import dev.daji.designkit.ui.DkArrowRow
 import dev.daji.designkit.ui.DkBottomBar
 import dev.daji.designkit.ui.DkBottomSheet
 import dev.daji.designkit.ui.DkButton
+import dev.daji.designkit.ui.DkLoadingIndicator
 import dev.daji.designkit.ui.DkButtonVariant
 import dev.daji.designkit.ui.DkCard
 import dev.daji.designkit.ui.DkColorSwatches
@@ -166,6 +167,7 @@ internal fun ComponentPreview(id: String) {
                     icon = DkIcons.star,
                 )
             }
+            "code-block" -> Unit // Its own source is the live example.
             "row" -> DkCard(contentPadding = PaddingValues(0.dp)) {
                 DkRow(
                     title = stringResource(R.string.showcase_plain_title),
@@ -173,6 +175,7 @@ internal fun ComponentPreview(id: String) {
                     leadingIcon = DkIcons.person,
                 )
             }
+            else -> ExtraPreview(id)
         }
     }
 }
@@ -213,6 +216,13 @@ private fun TogglePreview() {
 @Composable
 private fun ButtonCounter() {
     var count by rememberSaveable { mutableIntStateOf(0) }
+    var enabled by rememberSaveable { mutableStateOf(true) }
+    var loading by rememberSaveable { mutableStateOf(false) }
+    var icon by rememberSaveable { mutableStateOf(false) }
+    var fill by rememberSaveable { mutableStateOf(false) }
+    var label by rememberSaveable { mutableStateOf("") }
+    var variant by rememberSaveable { mutableStateOf(DkButtonVariant.Primary) }
+    val styles = listOf(R.string.lab_primary, R.string.lab_tonal, R.string.lab_text).map { stringResource(it) }
     DkCard {
         Column(
             modifier = Modifier.fillMaxWidth(),
@@ -226,7 +236,11 @@ private fun ButtonCounter() {
                 horizontalArrangement = Arrangement.spacedBy(DkSpacing.sm),
                 verticalArrangement = Arrangement.spacedBy(DkSpacing.sm),
             ) {
-                DkButton(stringResource(R.string.showcase_add), onClick = { count++ })
+                if (loading) DkLoadingIndicator() else DkButton(
+                    text = label.ifBlank { stringResource(R.string.showcase_add) }, onClick = { count++ },
+                    modifier = if (fill) Modifier.fillMaxWidth() else Modifier,
+                    variant = variant, enabled = enabled, leadingIcon = if (icon) DkIcons.star else null,
+                )
                 DkButton(
                     text = stringResource(R.string.showcase_subtract),
                     onClick = { count-- },
@@ -238,6 +252,14 @@ private fun ButtonCounter() {
                     variant = DkButtonVariant.Text,
                     enabled = count != 0,
                 )
+            }
+            DkTextField(label, { label = it }, placeholder = stringResource(R.string.lab_label))
+            DkSegmented(DkButtonVariant.entries, variant, { variant = it }) { styles[it.ordinal] }
+            Column {
+                DkSwitchRow(stringResource(R.string.lab_enabled), enabled, { enabled = it })
+                DkSwitchRow(stringResource(R.string.lab_loading), loading, { loading = it })
+                DkSwitchRow(stringResource(R.string.lab_icon), icon, { icon = it })
+                DkSwitchRow(stringResource(R.string.lab_full), fill, { fill = it })
             }
         }
     }
@@ -357,6 +379,7 @@ private fun NavigationPreview() {
                 )
             },
             listState = states[page],
+            captureBackdrop = glass,
             bottomBar = {
                 DkBottomBar(
                     items = tabs,

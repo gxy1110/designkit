@@ -4,6 +4,10 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.itemsIndexed
+import dev.daji.designkit.ui.DkTextStyle
+import dev.daji.designkit.ui.DkSwitchRow
+import dev.daji.designkit.core.theme.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -66,7 +70,7 @@ fun CatalogPagerScreen(
     title: String,
     subtitle: String,
     listState: LazyListState,
-    chromeState: DkChromeState,
+    chromeState: DkChromeState?,
     onOpenComponent: (String) -> Unit,
 ) {
     var query by rememberSaveable { mutableStateOf("") }
@@ -79,12 +83,13 @@ fun CatalogPagerScreen(
     title: String,
     subtitle: String,
     listState: LazyListState,
-    chromeState: DkChromeState,
+    chromeState: DkChromeState?,
     query: String,
     onQueryChange: (String) -> Unit,
     onOpenComponent: (String) -> Unit,
 ) {
     val groups = catalogGroups(query)
+    val focus = LocalFocusManager.current
     DkScreen(
         title = title,
         subtitle = subtitle,
@@ -94,7 +99,7 @@ fun CatalogPagerScreen(
             item(key = "search") {
                 CatalogSearch(query) {
                     onQueryChange(it)
-                    chromeState.bottomBarVisible = true
+                    chromeState?.bottomBarVisible = true
                     // A filter change can remove the first visible group. Keep the input in view.
                     listState.requestScrollToItem(0)
                 }
@@ -103,12 +108,20 @@ fun CatalogPagerScreen(
                 item(key = "empty") { CatalogEmpty() }
             }
             groups.forEach { (section, rows) ->
-                item(key = section.name) {
-                    CatalogGroup(
-                        rows,
-                        onOpenComponent,
-                        Modifier.animateItem(placementSpec = null, fadeOutSpec = null),
+                item(key = "section:${section.name}", contentType = "heading") {
+                    DkText(
+                        rows.first().category, style = DkTextStyle.Label,
+                        color = if (LocalDkUiMode.current == DkUiMode.Miuix) dkColors().onSurfaceVariant else dkColors().primary,
+                        modifier = Modifier.padding(start = DkSpacing.lg, top = DkSpacing.xxl, bottom = DkSpacing.sm),
                     )
+                }
+                itemsIndexed(rows, key = { _, row -> row.entry.id }, contentType = { _, _ -> "entry" }) { index, row ->
+                    DkGroupItem(index, rows.size) {
+                        DkArrowRow(
+                            title = row.title, summary = row.entry.name, leadingIcon = catalogIcon(row.entry.id),
+                            onClick = { focus.clearFocus(); onOpenComponent(row.entry.id) },
+                        )
+                    }
                 }
             }
         },
@@ -182,7 +195,22 @@ fun CatalogDetailContent(entry: DkCatalogEntry) {
     // The snippet is itself the working example on the code block page.
     if (entry.id != "code-block") {
         DkSection(title = stringResource(entry.titleRes)) {
+            var compare by rememberSaveable(entry.id) { mutableStateOf(false) }
+            val mode = LocalDkUiMode.current
+            if (entry.id !in setOf("screen", "bottom-bar")) {
+                DkGroupItem(0, 1) {
+                    DkSwitchRow(stringResource(R.string.lab_contrast), compare, { compare = it })
+                }
+            }
+            if (compare) DkText(if (mode == DkUiMode.Material) "Material 3" else "Miuix", style = DkTextStyle.Label)
             ComponentPreview(entry.id)
+            if (compare) {
+                val other = if (mode == DkUiMode.Material) DkUiMode.Miuix else DkUiMode.Material
+                DkText(if (other == DkUiMode.Material) "Material 3" else "Miuix", style = DkTextStyle.Label)
+                DkTheme(other) {
+                    DkCard { ComponentPreview(entry.id) }
+                }
+            }
         }
     }
     DkSection(title = stringResource(R.string.catalog_code)) {

@@ -38,7 +38,7 @@ import dev.daji.designkit.core.theme.LocalDkUiMode
 @Composable
 internal fun dockInset(): Dp {
     val inset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-    return if (inset > 0.dp) inset + DkSpacing.sm else 28.dp
+    return if (inset > 0.dp) inset + DkSpacing.sm else DkGlass.edge
 }
 
 /** Both styles share the floating bar. A horizontal page swipe supplies a fractional [pageOffset]. */
@@ -57,17 +57,18 @@ fun DkBottomBar(
     val material = LocalDkUiMode.current == DkUiMode.Material
     val visible = LocalDkBottomBarVisible.current
     val bottom = dockInset()
+    val reduced = dev.daji.designkit.core.theme.LocalDkThemeConfig.current.reducedMotion
 
     AnimatedVisibility(
         visible = visible,
         modifier = modifier,
-        enter = slideInVertically(tween(DkMotion.Medium)) { it } + fadeIn(tween(DkMotion.Short)),
-        exit = slideOutVertically(tween(210)) { it } + fadeOut(tween(210)),
+        enter = if (reduced) androidx.compose.animation.EnterTransition.None else slideInVertically(tween(DkMotion.Medium)) { it } + fadeIn(tween(DkMotion.Short)),
+        exit = if (reduced) androidx.compose.animation.ExitTransition.None else slideOutVertically(tween(210)) { it } + fadeOut(tween(210)),
     ) {
         Box(
             Modifier.fillMaxWidth()
                 .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
-                .padding(start = 28.dp, end = 28.dp, bottom = bottom),
+                .padding(start = DkGlass.edge, end = DkGlass.edge, bottom = bottom),
             contentAlignment = Alignment.Center,
         ) {
             // The sampled row stores window coordinates. Renew it together with the
@@ -85,14 +86,14 @@ fun DkBottomBar(
                     isDark = colors.isDark,
                     glass = glass,
                     modifier = Modifier
-                        .width(76.dp * items.size + 8.dp)
+                        .width(DkGlass.slot * items.size + DkGlass.inset * 2)
                         .pointerInput(Unit) { detectTapGestures { } },
                 ) { activateTab ->
                     items.forEachIndexed { index, item ->
                         DkFloatingBarItem(
                             selected = index == selectedIndex,
                             onClick = { activateTab(index) },
-                            modifier = Modifier.defaultMinSize(minWidth = 76.dp),
+                            modifier = Modifier.defaultMinSize(minWidth = DkGlass.slot),
                         ) {
                             // Each copy is tinted by its own provider. Selecting by index here
                             // would leave the old icon coloured when the lens moves away.

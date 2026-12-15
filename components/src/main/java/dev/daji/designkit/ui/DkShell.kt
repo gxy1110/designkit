@@ -25,6 +25,7 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.stringResource
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.compositionLocalOf
@@ -101,13 +102,14 @@ fun DkScreen(
     modifier: Modifier = Modifier,
     subtitle: String? = null,
     onBack: (() -> Unit)? = null,
-    backContentDescription: String = "Back",
+    backContentDescription: String = stringResource(R.string.dk_back),
     listState: LazyListState = rememberLazyListState(),
     bottomBar: (@Composable () -> Unit)? = null,
     chromeState: DkChromeState? = null,
     contentBottomPadding: Dp? = null,
     lazyContent: (LazyListScope.() -> Unit)? = null,
     actions: (@Composable () -> Unit)? = null,
+    captureBackdrop: Boolean = true,
     content: @Composable ColumnScope.() -> Unit = {},
 ) {
     val colors = dkColors()
@@ -118,7 +120,7 @@ fun DkScreen(
     }
     // A standalone dock needs its own opaque page layer. A pager already records
     // all its children together. Never record a dock into the layer it samples.
-    val ownBackdrop = if (bottomBar != null && isRuntimeShaderSupported()) rememberLayerBackdrop() else null
+    val ownBackdrop = if (captureBackdrop && bottomBar != null && isRuntimeShaderSupported()) rememberLayerBackdrop() else null
     val nav = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     val bottom = when {
         contentBottomPadding != null -> contentBottomPadding
@@ -139,7 +141,7 @@ fun DkScreen(
                 .imePadding(),
             contentAlignment = Alignment.TopCenter,
         ) {
-            Box(Modifier.widthIn(max = 720.dp).fillMaxSize()) {
+            Box(Modifier.widthIn(max = DkLayout.contentMaxWidth).fillMaxSize()) {
                 // Keep the viewport fixed. The space reserved for title travel scrolls
                 // away with the content, so changing header height never feeds back
                 // into the scroll range at the end of short lists.

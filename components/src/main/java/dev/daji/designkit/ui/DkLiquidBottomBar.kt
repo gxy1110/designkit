@@ -212,11 +212,12 @@ fun DkLiquidBottomBar(
         pageOffset.coerceIn(0f, (tabsCount - 1).toFloat())
     } else index.toFloat()
     val glassBackdrop = backdrop?.takeIf { glass && isRuntimeShaderSupported() }
-    val containerColor = if (glassBackdrop != null) surfaceContainer.copy(alpha = 0.4f) else surfaceContainer
+    val containerColor = if (glassBackdrop != null) surfaceContainer.copy(alpha = DkGlass.SurfaceAlpha) else surfaceContainer
     val density = LocalDensity.current
     val isLtr = LocalLayoutDirection.current == LayoutDirection.Ltr
     val direction = if (isLtr) 1f else -1f
-    val inset = with(density) { 4.dp.roundToPx().toFloat() }
+    val inset = with(density) { DkGlass.inset.roundToPx().toFloat() }
+    val reduced = dev.daji.designkit.core.theme.LocalDkThemeConfig.current.reducedMotion
     val scope = rememberCoroutineScope()
     var widthPx by remember { mutableIntStateOf(0) }
     val tabWidth = ((widthPx - 2 * inset) / tabsCount).coerceAtLeast(0f)
@@ -234,7 +235,7 @@ fun DkLiquidBottomBar(
         scope.launch { offset.animateTo(0f, spring(1f, 300f, 0.5f)) }
     }
 
-    val motion = remember(scope, tabsCount, tabWidth, isLtr, inset) {
+    val motion = remember(scope, tabsCount, tabWidth, isLtr, inset, reduced) {
         // Keep the requested position separate from the spring. On quick swipes a
         // replacement animateTo may still be waiting for the previous one to cancel.
         var target = page
@@ -246,7 +247,8 @@ fun DkLiquidBottomBar(
             valueRange = 0f..(tabsCount - 1).toFloat(),
             visibilityThreshold = 0.001f,
             initialScale = 1f,
-            pressedScale = 78f / 56f,
+            pressedScale = DkGlass.pressedHeight / DkGlass.restingHeight,
+            reducedMotion = reduced,
             onDragStarted = { position ->
                 val logicalX = if (isLtr) position.x else widthPx - position.x
                 val downX = logicalX - inset
@@ -263,7 +265,7 @@ fun DkLiquidBottomBar(
                     target = (downTab + direction * travel / tabWidth).coerceIn(valueRange)
                     updateValue(target)
                     val distance = travel
-                    scope.launch { offset.snapTo(distance) }
+                    if (!reduced) scope.launch { offset.snapTo(distance) }
                 }
             },
             onDragStopped = {
@@ -319,8 +321,8 @@ fun DkLiquidBottomBar(
             effects = {
                 padding = maxOf(padding, 40.dp.toPx())
                 vibrancy()
-                blur(4.dp.toPx(), 4.dp.toPx())
-                lens(refractionHeight = 24.dp.toPx(), refractionAmount = 24.dp.toPx())
+                blur(DkGlass.blur.toPx(), DkGlass.blur.toPx())
+                lens(refractionHeight = DkGlass.refraction.toPx(), refractionAmount = DkGlass.refraction.toPx())
             },
             onDrawFront = { drawEdgeStroke(CircleShape, edge.value, 0.75f) },
             layerBlock = {
@@ -341,7 +343,7 @@ fun DkLiquidBottomBar(
                 .dropShadow(
                     shape = CircleShape,
                     shadow = Shadow(
-                        radius = 10.dp,
+                        radius = DkElevation.floating,
                         color = Color.Black,
                         alpha = if (isDark) 0.2f else 0.1f,
                     ),
@@ -353,8 +355,8 @@ fun DkLiquidBottomBar(
                 )
                 .then(highlight)
                 .then(motion.modifier)
-                .height(64.dp)
-                .padding(4.dp),
+                .height(DkSize.bottomBar)
+                .padding(DkGlass.inset),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             CompositionLocalProvider(
@@ -367,9 +369,9 @@ fun DkLiquidBottomBar(
 
         if (tabWidth <= 0f) return@Box
         val indicator = Modifier
-            .padding(horizontal = 4.dp)
+            .padding(horizontal = DkGlass.inset)
             .graphicsLayer { translationX = direction * motion.value * tabWidth + panelOffset }
-        val indicatorSize = Modifier.height(56.dp).width(with(density) { tabWidth.toDp() })
+        val indicatorSize = Modifier.height(DkGlass.restingHeight).width(with(density) { tabWidth.toDp() })
         val stretch: GraphicsLayerScope.() -> Unit = {
             val velocity = motion.velocity / 10f
             scaleX = motion.scaleX / (1f - (velocity * 0.75f).fastCoerceIn(-0.2f, 0.2f))
@@ -378,7 +380,7 @@ fun DkLiquidBottomBar(
 
         CompositionLocalProvider(
             LocalTabReplica provides true,
-            LocalFloatingBottomBarTabScale provides { lerp(1f, 1.2f, motion.pressProgress) },
+            LocalFloatingBottomBarTabScale provides { lerp(1f, DkGlass.PressScale, motion.pressProgress) },
             LocalContentColor provides accentColor,
             MiuixContentColor provides accentColor,
         ) {
@@ -400,14 +402,14 @@ fun DkLiquidBottomBar(
                             shape = { CircleShape },
                             effects = {
                                 vibrancy()
-                                blur(4.dp.toPx(), 4.dp.toPx())
-                                lens(refractionHeight = 24.dp.toPx(), refractionAmount = 24.dp.toPx())
+                                blur(DkGlass.blur.toPx(), DkGlass.blur.toPx())
+                                lens(refractionHeight = DkGlass.refraction.toPx(), refractionAmount = DkGlass.refraction.toPx())
                             },
                             onDrawSurface = { drawRect(containerColor) },
                         )
                         .then(highlight)
-                        .height(56.dp)
-                        .padding(horizontal = 4.dp),
+                        .height(DkGlass.restingHeight)
+                        .padding(horizontal = DkGlass.inset),
                     verticalAlignment = Alignment.CenterVertically,
                     content = { content(::activateTab) },
                 )
@@ -466,7 +468,7 @@ fun DkLiquidBottomBar(
                             }
                             .wrapContentWidth(align = Alignment.Start, unbounded = true)
                             .requiredWidth(with(density) { (widthPx - 2 * inset).toDp() })
-                            .height(56.dp)
+                            .height(DkGlass.restingHeight)
                             .graphicsLayer { translationX = -direction * motion.value * tabWidth },
                         verticalAlignment = Alignment.CenterVertically,
                         content = { content(::activateTab) },

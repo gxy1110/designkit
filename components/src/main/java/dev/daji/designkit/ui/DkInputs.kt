@@ -7,6 +7,7 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -14,15 +15,17 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.material3.Text as MaterialText
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -30,15 +33,19 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.ClipEntry
 import androidx.compose.ui.platform.LocalClipboard
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.error
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import dev.daji.designkit.core.theme.DkUiMode
 import dev.daji.designkit.core.theme.LocalDkUiMode
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import androidx.compose.material3.Text as MaterialText
 
 /**
  * Text input.
@@ -56,15 +63,23 @@ fun DkTextField(
     leadingIcon: ImageVector? = null,
     trailingIcon: (@Composable () -> Unit)? = null,
     singleLine: Boolean = true,
+    enabled: Boolean = true,
+    readOnly: Boolean = false,
+    errorText: String? = null,
+    keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
+    visualTransformation: VisualTransformation = VisualTransformation.None,
 ) {
     val colors = dkColors()
     val shape = RoundedCornerShape(DkRadius.lg)
 
+    val field = modifier.fillMaxWidth().semantics { if (errorText != null) error(errorText) }
     when (LocalDkUiMode.current) {
         DkUiMode.Material -> OutlinedTextField(
             value = value,
             onValueChange = onValueChange,
-            modifier = modifier.fillMaxWidth(),
+            enabled = enabled, readOnly = readOnly, isError = errorText != null,
+            keyboardOptions = keyboardOptions, visualTransformation = visualTransformation,
+            modifier = field,
             placeholder = { MaterialText(text = placeholder) },
             leadingIcon = leadingIcon?.let {
                 {
@@ -91,14 +106,15 @@ fun DkTextField(
         DkUiMode.Miuix -> BasicTextField(
             value = value,
             onValueChange = onValueChange,
-            modifier = modifier
-                .fillMaxWidth()
+            enabled = enabled, readOnly = readOnly,
+            keyboardOptions = keyboardOptions, visualTransformation = visualTransformation,
+            modifier = field
                 .clip(shape)
                 .background(colors.surfaceContainer)
-                .border(1.dp, colors.outline.copy(alpha = 0.3f), shape)
+                .border(1.dp, if (errorText != null) colors.error else colors.outline.copy(alpha = 0.3f), shape)
                 .heightIn(min = 52.dp)
                 .padding(horizontal = DkSpacing.lg),
-            textStyle = TextStyle(color = colors.onSurface, fontSize = 16.sp),
+            textStyle = TextStyle(color = if (enabled) colors.onSurface else colors.onSurface.copy(alpha = DkOpacity.Disabled), fontSize = 16.sp),
             singleLine = singleLine,
             cursorBrush = SolidColor(colors.primary),
             decorationBox = { innerTextField ->
@@ -133,8 +149,8 @@ fun DkSearchBar(
     value: String,
     onValueChange: (String) -> Unit,
     modifier: Modifier = Modifier,
-    placeholder: String = "Search",
-    clearContentDescription: String = "Clear",
+    placeholder: String = stringResource(R.string.dk_search),
+    clearContentDescription: String = stringResource(R.string.dk_clear),
 ) {
     DkTextField(
         value = value,
@@ -174,7 +190,7 @@ fun DkDialog(
 
     Dialog(onDismissRequest = onDismiss) {
         DkCard(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.widthIn(max = DkLayout.dialogMaxWidth).fillMaxWidth().verticalScroll(rememberScrollState()),
             containerColor = dkColors().surfaceContainerHigh,
             contentPadding = PaddingValues(DkSpacing.xl),
         ) {
@@ -186,10 +202,10 @@ fun DkDialog(
                 color = dkColors().onSurfaceVariant,
             )
             Spacer(modifier = Modifier.height(DkSpacing.xl))
-            Row(
+            FlowRow(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.End,
-                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(DkSpacing.sm, Alignment.End),
+                verticalArrangement = Arrangement.spacedBy(DkSpacing.sm),
             ) {
                 if (dismissLabel != null) {
                     DkButton(
@@ -197,7 +213,6 @@ fun DkDialog(
                         onClick = onDismiss,
                         variant = DkButtonVariant.Text,
                     )
-                    Spacer(modifier = Modifier.width(DkSpacing.sm))
                 }
                 DkButton(text = confirmLabel, onClick = onConfirm)
             }
@@ -210,12 +225,19 @@ fun DkDialog(
 fun DkCodeBlock(
     code: String,
     modifier: Modifier = Modifier,
-    codeLabel: String = "CODE",
-    copyLabel: String = "Copy",
+    codeLabel: String = stringResource(R.string.dk_code),
+    copyLabel: String = stringResource(R.string.dk_copy),
 ) {
     val colors = dkColors()
     val clipboard = LocalClipboard.current
     val scope = rememberCoroutineScope()
+    var copied by remember(code) { mutableStateOf(false) }
+    LaunchedEffect(copied) {
+        if (copied) {
+            delay(1500)
+            copied = false
+        }
+    }
 
     Column(
         modifier = modifier
@@ -235,9 +257,12 @@ fun DkCodeBlock(
             )
             Spacer(modifier = Modifier.weight(1f))
             DkButton(
-                text = copyLabel,
+                text = if (copied) stringResource(R.string.dk_copied) else copyLabel,
                 onClick = {
-                    scope.launch { clipboard.setClipEntry(ClipEntry(ClipData.newPlainText(codeLabel, code))) }
+                    scope.launch {
+                        clipboard.setClipEntry(ClipEntry(ClipData.newPlainText(codeLabel, code)))
+                        copied = true
+                    }
                 },
                 variant = DkButtonVariant.Text,
             )

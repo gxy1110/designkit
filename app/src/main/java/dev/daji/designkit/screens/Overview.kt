@@ -49,15 +49,19 @@ import dev.daji.designkit.ui.DkSpacing
 import dev.daji.designkit.ui.DkText
 import dev.daji.designkit.ui.DkTextStyle
 import dev.daji.designkit.ui.dkColors
+import dev.daji.designkit.ui.DkLayout
+import dev.daji.designkit.ui.DkOpacity
+import dev.daji.designkit.ui.DkDisplayType
+import dev.daji.designkit.state.Appearance
+import dev.daji.designkit.state.ChangeAppearance
 
 @Composable
 fun HomeScreen(
+    appearance: Appearance,
+    change: ChangeAppearance,
     onOpenCatalog: () -> Unit,
     onOpenSettings: () -> Unit,
-    dark: Boolean,
-    onDarkChange: (Boolean) -> Unit,
-    glassBar: Boolean,
-    onGlassBarChange: (Boolean) -> Unit,
+    onExample: (String) -> Unit,
 ) {
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val compact = maxWidth / LocalDensity.current.fontScale < 310.dp
@@ -82,14 +86,24 @@ fun HomeScreen(
         }
     }
     DkSection(stringResource(R.string.section_quick_actions)) {
+        StyleSelector(appearance, change)
         Column {
-            AppearanceSwitches(dark, onDarkChange, glassBar, onGlassBarChange, count = 3)
+            AppearanceSwitches(appearance, change, count = 3)
             DkGroupItem(2, 3) {
                 DkArrowRow(
                     title = stringResource(R.string.row_theme_title),
                     leadingIcon = DkIcons.palette,
                     onClick = onOpenSettings,
                 )
+            }
+        }
+    }
+    DkSection(stringResource(R.string.examples)) {
+        Column {
+            Sample.entries.forEachIndexed { index, sample ->
+                DkGroupItem(index, Sample.entries.size) {
+                    DkArrowRow(stringResource(sample.title), { onExample(sample.name) }, leadingIcon = sample.icon)
+                }
             }
         }
     }
@@ -102,7 +116,7 @@ private fun StatusCard(onClick: () -> Unit, compact: Boolean) {
     val colors = dkColors()
     val material = LocalDkUiMode.current == DkUiMode.Material
     val config = LocalDkThemeConfig.current
-    val native = !material && config.keyColor == 0
+    val native = !material && config.keyColor == 0 && !config.colorMode.isMonet
     val container = when {
         material -> colors.primary
         native -> colors.positiveContainer
@@ -123,19 +137,19 @@ private fun StatusCard(onClick: () -> Unit, compact: Boolean) {
     ) {
         Column(
             modifier = Modifier.fillMaxWidth()
-                .heightIn(min = 188.dp)
+                .heightIn(min = DkLayout.statusHeight)
                 .drawBehind {
                     if (material) drawRings(foreground.copy(alpha = 0.18f))
                     else {
                         // Keep the checkmark outside the text column as font scale increases.
-                        val decorationScale = ((size.width - 22.dp.toPx() - 180.dp.toPx() * fontScale) / 124.dp.toPx())
+                        val decorationScale = ((size.width - DkLayout.statusInset.toPx() - 180.dp.toPx() * fontScale) / 124.dp.toPx())
                             .coerceIn(0f, 1f)
                         if (decorationScale > 0.4f) scale(decorationScale, pivot = Offset(size.width, size.height)) {
                             drawCheck(if (native) colors.positiveDecoration else accent.copy(alpha = 0.8f))
                         }
                     }
                 }
-                .padding(22.dp),
+                .padding(DkLayout.statusInset),
             verticalArrangement = Arrangement.SpaceBetween,
         ) {
             FlowRow(
@@ -160,8 +174,8 @@ private fun StatusCard(onClick: () -> Unit, compact: Boolean) {
                     style = DkTextStyle.Headline,
                     color = foreground,
                     fontWeight = if (material) FontWeight.Black else FontWeight.Bold,
-                    fontSize = 36.sp,
-                    lineHeight = 44.sp,
+                    fontSize = DkDisplayType.hero,
+                    lineHeight = DkDisplayType.heroLine,
                 )
                 Spacer(Modifier.height(DkSpacing.xs))
                 DkText(
@@ -171,8 +185,8 @@ private fun StatusCard(onClick: () -> Unit, compact: Boolean) {
                     ),
                     fontFamily = FontFamily.Monospace,
                     style = DkTextStyle.Body,
-                    color = foreground.copy(alpha = 0.78f),
-                    fontSize = 14.sp,
+                    color = foreground.copy(alpha = DkOpacity.Secondary),
+                    fontSize = DkDisplayType.detail,
                 )
             }
         }
@@ -221,15 +235,15 @@ private fun StatCard(value: Int, label: String, onClick: () -> Unit, modifier: M
         contentPadding = PaddingValues(0.dp),
     ) {
         Column(
-            modifier = Modifier.fillMaxWidth().heightIn(min = 88.dp).padding(14.dp),
+            modifier = Modifier.fillMaxWidth().heightIn(min = DkLayout.tileHeight).padding(DkLayout.tileInset),
             verticalArrangement = Arrangement.SpaceBetween,
         ) {
             DkText(
                 value.toString(), style = DkTextStyle.Title, color = dkColors().onSurface,
-                fontSize = if (material) 28.sp else 26.sp, lineHeight = 32.sp,
+                fontSize = DkDisplayType.metric, lineHeight = 32.sp,
                 fontWeight = if (material) FontWeight.ExtraBold else FontWeight.Bold,
             )
-            DkText(label, style = DkTextStyle.Caption, fontSize = 14.sp)
+            DkText(label, style = DkTextStyle.Caption, fontSize = DkDisplayType.detail)
         }
     }
 }

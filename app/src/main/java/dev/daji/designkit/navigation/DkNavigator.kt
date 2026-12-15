@@ -11,6 +11,8 @@ sealed interface DkRoute {
     data object Catalog : DkRoute
     data object Settings : DkRoute
     data object About : DkRoute
+    data object Tokens : DkRoute
+    data class Example(val id: String) : DkRoute
     data class Component(val id: String) : DkRoute
 
     /** Stable key used by the navigation saver; never reorder without keeping old keys readable. */
@@ -20,6 +22,8 @@ sealed interface DkRoute {
             Catalog -> "catalog"
             Settings -> "settings"
             About -> "about"
+            Tokens -> "tokens"
+            is Example -> "example:$id"
             is Component -> "component:$id"
         }
 
@@ -28,6 +32,8 @@ sealed interface DkRoute {
             key == "catalog" -> Catalog
             key == "settings" -> Settings
             key == "about" -> About
+            key == "tokens" -> Tokens
+            key.startsWith("example:") -> Example(key.removePrefix("example:"))
             key.startsWith("component:") -> Component(key.removePrefix("component:"))
             else -> Home
         }
@@ -55,6 +61,11 @@ class DkNavigator(initial: DkRoute) {
 
     fun push(route: DkRoute) {
         stack.add(route)
+    }
+
+    /** In a list/detail layout selecting another row replaces the visible detail. */
+    fun showDetail(route: DkRoute) {
+        if (canGoBack) stack[stack.lastIndex] = route else push(route)
     }
 
     fun pop(): Boolean {
